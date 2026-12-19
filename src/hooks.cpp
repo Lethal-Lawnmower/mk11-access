@@ -141,7 +141,8 @@ std::vector<MenuRow> settings_rows() {
     krypt(L"ChestVolume", L"Krypt: chests", 40, L"A wooden knock from each closed chest within 12 metres, in 3D, duller behind walls.");
     krypt(L"SpireVolume", L"Krypt: soul spires", 40, L"A glassy shimmer from each soul spire near you.");
     krypt(L"KeyVolume", L"Krypt: levers, chains and key objects", 50, L"Two metallic notes from each of them near you.");
-    krypt(L"DoorVolume", L"Krypt: doors and walls", 30, L"A low thud from each closed door, gate and wall near you that can be opened or broken.");
+    krypt(L"DoorVolume", L"Krypt: doors", 30, L"A low thud from each closed door and gate near you that can be opened.");
+    krypt(L"WallVolume", L"Krypt: breakable walls", 40, L"From each wall and door near you that can be broken.");
     krypt(L"ServiceVolume", L"Krypt: forge, shrine and kiosk", 40, L"Two soft notes.");
     krypt(L"BreakableVolume", L"Krypt: pots and bodies", 0, L"A short crackle. There are very many of them.");
     krypt(L"HazardVolume", L"Krypt: dangers", 60, L"A falling, rough sound, repeated quickly, where axes, pendulums and smashers are.");
@@ -167,10 +168,10 @@ Sides g_sides;
 
 // The rows of the Krypt's sounds.
 struct KryptVolume { const wchar_t* key; krypt::Noise noise; int* volume; };
-std::array<KryptVolume, 8> krypt_volumes(krypt::Navigator::Options& o) {
+std::array<KryptVolume, 9> krypt_volumes(krypt::Navigator::Options& o) {
     using krypt::Noise;
     return {{{L"BeaconVolume", Noise::Beacon, &o.beacon}, {L"ChestVolume", Noise::Chest, &o.chests}, {L"SpireVolume", Noise::Spire, &o.spires}, {L"KeyVolume", Noise::KeyObject, &o.key_objects},
-             {L"DoorVolume", Noise::Door, &o.doors}, {L"ServiceVolume", Noise::Service, &o.services}, {L"BreakableVolume", Noise::Breakable, &o.breakables}, {L"HazardVolume", Noise::Hazard, &o.hazards}}};
+             {L"DoorVolume", Noise::Door, &o.doors}, {L"WallVolume", Noise::WeakWall, &o.walls}, {L"ServiceVolume", Noise::Service, &o.services}, {L"BreakableVolume", Noise::Breakable, &o.breakables}, {L"HazardVolume", Noise::Hazard, &o.hazards}}};
 }
 
 void apply_options() {

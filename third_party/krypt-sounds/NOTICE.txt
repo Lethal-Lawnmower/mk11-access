@@ -9,4 +9,5 @@ Changed for this mod: silence cut off, loudness matched.
   chest        chest
   door         door
   breakable    breakable, shortened
+  breakable-wall  breakable
   key-object   interact

@@ -23,6 +23,7 @@ const std::vector<Note>& notes(Noise noise) {
         {{1900, 2300, 0, 260, 0.2f, 0.15f, 0.5f}, {2850, 3100, 60, 240, 0.1f, 0.1f, 0.3f}},                    // Spire: a glassy shimmer
         {{1250, 1250, 0, 60, 0.9f, 0.6f, 0.6f}, {1660, 1660, 80, 140, 0.9f, 0.2f, 0.5f}},                      // KeyObject: metal
         {{170, 140, 0, 160, 1.0f, 0.7f, 1.0f}},                                                               // Door: a low thud
+        {{170, 120, 0, 120, 1.0f, 1.0f, 0.9f}, {620, 420, 90, 70, 0.6f, 1.0f, 0.6f}},                          // WeakWall: a thud and a crackle
         {{620, 420, 0, 60, 0.6f, 1.0f, 0.6f}},                                                                // Breakable: a short crackle
         {{520, 520, 0, 120, 0.5f, 0.2f, 0.6f}, {660, 660, 60, 160, 0.5f, 0.1f, 0.6f}},                         // Service
         {{900, 300, 0, 170, 1.0f, 1.0f, 0.9f}},                                                               // Hazard: a blade going down
@@ -49,7 +50,7 @@ std::vector<float> stretched(const std::vector<float>& in, double step) {
 }  // namespace
 
 const char* noise_file(Noise noise) {
-    static constexpr const char* kNames[] = {"way", "arrived", "chest", "soul-spire", "key-object", "door", "breakable", "service", "danger"};
+    static constexpr const char* kNames[] = {"way", "arrived", "chest", "soul-spire", "key-object", "door", "breakable-wall", "breakable", "service", "danger"};
     static_assert(std::size(kNames) == static_cast<size_t>(Noise::kCount));
     return kNames[static_cast<size_t>(noise)];
 }

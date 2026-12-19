@@ -11,7 +11,8 @@ Put a file with one of these names into `MK11Access/sounds/`. It is used from th
 | `chest.wav` | a closed chest near you | this and the next ones: every 2 seconds each, up to six things at once, so short (under 0.5 seconds) |
 | `soul-spire.wav` | a soul spire | |
 | `key-object.wav` | lever, chain, key object | |
-| `door.wav` | closed door, gate, weak wall | |
+| `door.wav` | closed door, gate | |
+| `breakable-wall.wav` | weak wall, breakable door, hidden wall | up to a second |
 | `breakable.wav` | pot, body; off at first | |
 | `service.wav` | forge, shrine, kiosk | |
 | `danger.wav` | axe, pendulum, smasher | about once a second, under 0.5 seconds |

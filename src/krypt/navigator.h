@@ -40,7 +40,7 @@ class Navigator {
 public:
     struct Options {
         int beacon = 70;                                                              // volumes in percent
-        int chests = 40, spires = 40, key_objects = 50, doors = 30, breakables = 0, services = 40, hazards = 60;
+        int chests = 40, spires = 40, key_objects = 50, doors = 30, walls = 40, breakables = 0, services = 40, hazards = 60;
     };
     using Say = std::function<void(const std::wstring&, bool interrupt)>;
     // `muffled`: walls count.

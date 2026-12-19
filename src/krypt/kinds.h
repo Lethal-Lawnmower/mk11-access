@@ -9,7 +9,7 @@ namespace mka::krypt {
 enum class Category { Chests, Spires, KeyObjects, Doors, Bodies, Breakables, Services, Lifts, Places, kCount };
 const wchar_t* category_name(Category category);
 
-enum class Noise { Beacon, Arrived, Chest, Spire, KeyObject, Door, Breakable, Service, Hazard, kCount };
+enum class Noise { Beacon, Arrived, Chest, Spire, KeyObject, Door, WeakWall, Breakable, Service, Hazard, kCount };
 
 struct Kind {
     bool known = false;    // false: nothing the list should hold

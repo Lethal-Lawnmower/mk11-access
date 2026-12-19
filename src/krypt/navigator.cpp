@@ -375,7 +375,7 @@ void Navigator::world(uint32_t now) {
     for (const Thing& t : *live_.things) {
         if (!t.usable || !t.kind.known) continue;
         const int volume = t.kind.noise == Noise::Chest ? options_.chests : t.kind.noise == Noise::Spire ? options_.spires : t.kind.noise == Noise::KeyObject ? options_.key_objects
-                           : t.kind.noise == Noise::Door ? options_.doors : t.kind.noise == Noise::Service ? options_.services : options_.breakables;
+                           : t.kind.noise == Noise::Door ? options_.doors : t.kind.noise == Noise::WeakWall ? options_.walls : t.kind.noise == Noise::Service ? options_.services : options_.breakables;
         offer(t.name, t.kind.noise, t.at, volume, 2200);
     }
     if (map_)

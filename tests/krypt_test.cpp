@@ -85,6 +85,21 @@ int main() {
         for (size_t i = 1; i < gaps.size(); ++i) steady &= gaps[i] <= gaps[i - 1] + 30;
         check(steady, "never slower on the way");
     }
+    {  // a weak wall has its own sound and volume
+        Scene s;
+        auto things = std::make_shared<std::vector<Thing>>();
+        things->push_back({"wall", kind_of("STI_HammerWall"), {300, 300, 0}, true});
+        s.live.things = things;
+        s.nav.tick(s.live, s.now += 100);
+        check(!s.played.empty() && s.played.back().noise == Noise::WeakWall, "a weak wall sounds");
+        check(kind_of("Krypt_Door_Wood").noise == Noise::Door && kind_of("STI_HammerDoor").noise == Noise::WeakWall, "doors that open and doors that break");
+        Navigator::Options quiet;
+        quiet.walls = 0;
+        s.nav.set_options(quiet);
+        s.played.clear();
+        for (int i = 0; i < 100; ++i) s.nav.tick(s.live, s.now += 100);
+        check(s.played.empty(), "its volume can be turned off");
+    }
     {  // a lift can only be taken where its platform is
         Scene s;
         s.map->places.push_back({"Forge", 200, 200, -4000 + 128});

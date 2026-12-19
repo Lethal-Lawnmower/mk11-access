@@ -57,4 +57,4 @@ With headphones. The first start after installing makes the map; wait at the mai
 5. Take a lift with a goal below.
 6. Walk past chests, levers and a danger: each sound from its side, duller behind a wall.
 7. Inventory, map, pause menu: no sounds, and L1 does what the game wants.
-8. Accessibility settings: the eight Krypt volumes and "Listen to a sound".
+8. Accessibility settings: the nine Krypt volumes and "Listen to a sound".
