@@ -8,7 +8,7 @@
 namespace mka::krypt {
 
 // `program` is the folder of the game's program. True if a fitting map is there now.
-bool ensure_map_file(const std::filesystem::path& program, const std::filesystem::path& file);
+bool ensure_map_file(const std::filesystem::path& program, const std::filesystem::path& file, bool again = false);
 bool load_map_file(const std::filesystem::path& program, const std::filesystem::path& file, KryptMap& map);
 
 }  // namespace mka::krypt

@@ -20,6 +20,7 @@ struct KryptMap {
     bool build(const Package& island, const Package& lair);
     bool save(std::ostream& out) const;
     bool load(std::istream& in);
+    static bool made_like_this(std::istream& in);  // whether a saved map starts as this version of the mod writes it
     static const std::vector<Lift>& lifts();  // both ends of each, upper first
 };
 

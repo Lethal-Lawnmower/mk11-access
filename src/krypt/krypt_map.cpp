@@ -111,6 +111,11 @@ bool KryptMap::save(std::ostream& out) const {
     return walk.save(out);
 }
 
+bool KryptMap::made_like_this(std::istream& in) {
+    uint32_t format = 0;
+    return take(in, format) && format == kFormat;
+}
+
 bool KryptMap::load(std::istream& in) {
     *this = {};
     uint32_t format = 0, count = 0;

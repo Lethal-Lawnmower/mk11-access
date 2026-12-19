@@ -49,10 +49,10 @@ std::vector<uint8_t> read_package(const fs::path& path, Decompress oodle) {
 
 }  // namespace
 
-bool ensure_map_file(const fs::path& program, const fs::path& file) {
-    {
+bool ensure_map_file(const fs::path& program, const fs::path& file, bool again) {
+    if (!again) {
         std::ifstream in;
-        if (open_fitting(program, file, in)) return true;
+        if (open_fitting(program, file, in) && KryptMap::made_like_this(in)) return true;
     }
     Mark4 mark;
     if (!sources(program, mark)) return false;
@@ -80,7 +80,10 @@ bool ensure_map_file(const fs::path& program, const fs::path& file) {
 
 bool load_map_file(const fs::path& program, const fs::path& file, KryptMap& map) {
     std::ifstream in;
-    return open_fitting(program, file, in) && map.load(in);
+    if (open_fitting(program, file, in) && map.load(in)) return true;
+    in.close();
+    log_write("Krypt map: the saved one cannot be read, making it again");
+    return ensure_map_file(program, file, true) && open_fitting(program, file, in) && map.load(in);
 }
 
 }  // namespace mka::krypt

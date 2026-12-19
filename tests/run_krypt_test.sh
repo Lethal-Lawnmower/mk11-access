@@ -16,6 +16,12 @@ cp "$2/oo2core_5_win64.dll" "$here/third_party/steamaudio/bin/phonon.dll" "$buil
 wine wineboot -i >/dev/null 2>&1
 failed=0
 wine ./spatial_test.exe . || failed=1
+[ -z "${OLD_MAP:-}" ] || cp -p "$OLD_MAP" krypt.map  # optional: a map of an earlier version of the mod
 wine ./krypt_live_test.exe . || failed=1
+# The map of another version of the mod, and one that is cut off, are made again.
+printf 'MAP0' | dd of=krypt.map bs=1 seek=32 conv=notrunc 2>/dev/null
+echo "--- map of another version"; wine ./krypt_live_test.exe . >again.txt || { failed=1; cat again.txt; }
+truncate -s 1000000 krypt.map
+echo "--- damaged map"; wine ./krypt_live_test.exe . >again.txt || { failed=1; cat again.txt; }
 cat krypt-live-test.log
 exit $failed

@@ -124,6 +124,13 @@ Changed:
 Invented saves again, 60 walks: 49 arrived, 8 stopped at a closed door that was named, 3 brushed the edge of a closed half of a double door or an egg sac, which the simulation counts as stuck.
 Level: tests and a replay with the doors of this log. Not yet tried in the game.
 
+## Sixth run (2026-12-19, DirectX 12)
+
+"The map of the Krypt could not be made." The saved map was only made again when the game's packages changed, not when the mod writes maps in a new way, so the new version kept the old file and could not read it.
+Now the format is checked too, and a map that cannot be read is made again. `tests/run_krypt_test.sh` covers a map of another version and a damaged one; before, it only ever started without a map.
+
+Seen twice in the crash log: closing the game while in the Krypt ends in a fault in ntdll (reading 3f0), called from the game, with no part of the mod in the trace, after the game had closed its screens. Whether it also happens without the mod is not known.
+
 ## Not known until another run in the game
 
 The log has lines starting with "Krypt:" for each of these.
