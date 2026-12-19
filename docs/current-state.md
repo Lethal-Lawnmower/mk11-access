@@ -43,4 +43,4 @@ the Krypt map, 3D sound and live reading pass against the installed files and a 
 
 1. Lifts and Goro's Lair in the Krypt.
 2. A first run on Windows.
-3. Beta 1, then the Accessibility Mod Manager. On Linux the manager accepts only one program name today, so it could not start both DirectX versions.
+3. Beta 1, then the Accessibility Mod Manager. On Linux the manager can start only one of the two programs. The package names DirectX 12; whoever chooses DirectX 11 there gets no game. Installed by hand, both work.

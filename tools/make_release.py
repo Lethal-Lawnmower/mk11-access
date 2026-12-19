@@ -65,8 +65,8 @@ for system, files in (('windows', managed), ('proton', managed | bridge)):
 (out / 'proton.json').write_text(json.dumps({
     'steamAppId': '976310',
     'gameDisplayName': 'Mortal Kombat 11',
-    # Open before a Linux manager release: the manager's wrapper refuses any program but this one, so DirectX 12 would not start. See docs/current-state.md.
-    'gameExecutable': f'{game}/MK11.exe',
+    # The manager's wrapper starts no program but this one, so through the manager Linux has DirectX 12 only.
+    'gameExecutable': f'{game}/MK11_DX12.exe',
     'launchMode': 'direct',
     'bridgeDirectory': f'{game}/MK11Access/wine',
     'wineDllOverrides': ['dinput8=n,b'],

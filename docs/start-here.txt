@@ -18,6 +18,8 @@ WINDOWS
 LINUX
 4. In the game's Properties, under General, put this line in Launch Options, with your own game folder.
      sh "GAME FOLDER/Binaries/Retail/MK11Access/mk11-access-proton.sh" %command%
+   If you installed with the Accessibility Mod Manager, it has done steps 1 to 4. Then choose DirectX 12 when Steam asks:
+   the manager can start only one of the two on Linux, and DirectX 11 would not start. By hand, both work.
 5. Start Orca, then the game. You should hear "MK11 Access loaded".
 
 The first start makes the mod's map of the Krypt from your own game files: wait a few seconds in the main menu. It takes about 70 MB beside the mod.
