@@ -20,7 +20,7 @@ Objects of the other half (surface or Goro's Lair) are left out; lifts and place
 
 Sounds, each with its own volume in the settings, all from the direction where the thing is:
 
-- The way: a repeated sound about 2.5 metres ahead on the route. Two bright notes: ahead. One note: to the side. Low: behind. Faster near the goal, slightly higher or lower when the way goes up or down.
+- The way: a repeated sound about 2.5 metres ahead on the route. Always the same sound: only its place in 3D tells the direction. It comes faster all the way to the goal: every 0.9 seconds from 30 metres on, every 0.2 seconds at the goal.
 - Around the player, within 12 metres, the six nearest: chests, spires, key objects, doors, services, dangers. Pots and bodies are off at first. Walls muffle them.
 
 Speech on the way: start, arrival, "... in the way", "Lift here, push the lever in its middle to go down", "Blocked, looking for another way".

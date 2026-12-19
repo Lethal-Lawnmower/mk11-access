@@ -269,9 +269,9 @@ LiveReader g_reader;  // the game's thread only
 constexpr uint32_t kGone = 400;  // without an update for this long: paused, in a menu or out of the Krypt
 constexpr uint32_t kLeft = 20000;
 
-void play(Noise noise, Spot at, float volume, float pitch, bool muffled) {
+void play(Noise noise, Spot at, float volume, bool muffled) {
     spatial::Sound sound;
-    sound.samples = make_noise(noise, pitch);
+    sound.samples = make_noise(noise);
     sound.at = at;
     sound.volume = volume;
     // The way's own sounds are always near; they should not fade much.
@@ -425,7 +425,7 @@ void set_options(const Navigator::Options& options) { g_navigator.set_options(op
 
 // Through 3D sound if it runs, otherwise plainly from the middle.
 void sample(Noise noise, int volume, uint32_t delay_ms) {
-    const std::vector<float> one = make_noise(noise, 1);
+    const std::vector<float> one = make_noise(noise);
     std::vector<float> both(2 * size_t{kSampleRate / 1000} * delay_ms);
     for (const float v : one) both.push_back(v * volume / 100), both.push_back(v * volume / 100);
     audio::play(std::move(both));

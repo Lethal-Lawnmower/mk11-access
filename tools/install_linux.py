@@ -72,5 +72,7 @@ for name, source in files.items():
     shutil.copyfile(source, fresh)
     fresh.replace(target)  # safe while the game runs
     done[name] = digest(target)
+for name, sha in old.items():  # what an earlier version of the mod brought
+    if name not in done and (game / name).exists() and digest(game / name) == sha: (game / name).unlink()
 manifest.write_text(json.dumps(done, indent=1))
 print('Installed', len(files), 'files.')

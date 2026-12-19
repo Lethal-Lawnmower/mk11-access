@@ -43,8 +43,8 @@ public:
         int chests = 40, spires = 40, key_objects = 50, doors = 30, breakables = 0, services = 40, hazards = 60;
     };
     using Say = std::function<void(const std::wstring&, bool interrupt)>;
-    // `pitch` 1 is ordinary; `muffled`: walls count.
-    using Play = std::function<void(Noise, Spot, float volume, float pitch, bool muffled)>;
+    // `muffled`: walls count.
+    using Play = std::function<void(Noise, Spot, float volume, bool muffled)>;
     using Later = std::function<void(std::function<void()>)>;                         // runs something slow elsewhere
     Navigator(Say say, Play play, Later later) : say_(std::move(say)), play_(std::move(play)), later_(std::move(later)) {}
 

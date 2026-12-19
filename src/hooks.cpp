@@ -137,7 +137,7 @@ std::vector<MenuRow> settings_rows() {
     rows.insert(timer + 1, {MenuRow::Toggle, L"Fight", kSingleHits, L"Damage of single hits",
                 L"A hit that does not start a combo, a projectile for example: its damage in percent of a life bar, said a moment later.", 0, 0, {}});
     const auto krypt = [&](const wchar_t* key, const wchar_t* label, int standard, const wchar_t* help) { rows.push_back({MenuRow::Slider, L"Krypt", key, label, help, standard, standard, {}}); };
-    krypt(L"BeaconVolume", L"Krypt: way sound", 70, L"Plays from the direction you have to walk, in 3D. Two bright notes: ahead of you. One note: to the side. A low note: behind you. Faster means nearly there.");
+    krypt(L"BeaconVolume", L"Krypt: way sound", 70, L"Plays from the direction you have to walk, in 3D. It gets faster as you get closer.");
     krypt(L"ChestVolume", L"Krypt: chests", 40, L"A wooden knock from each closed chest within 12 metres, in 3D, duller behind walls.");
     krypt(L"SpireVolume", L"Krypt: soul spires", 40, L"A glassy shimmer from each soul spire near you.");
     krypt(L"KeyVolume", L"Krypt: levers, chains and key objects", 50, L"Two metallic notes from each of them near you.");

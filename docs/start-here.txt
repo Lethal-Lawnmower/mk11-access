@@ -26,7 +26,7 @@ In tutorials: right stick up and down go through the text, right stick click rea
 F3: reads the whole screen.
 Left stick click, or F4, outside fights: your currencies. "Last seen" marks amounts from an earlier screen, which may be old.
 In the Krypt: hold L1 (LB) for the navigation list. D-pad up and down: category. Left and right: item. Left stick click: start or stop the way there.
-Follow the sound: two bright notes are ahead, one note is to the side, a low note is behind. Headphones help.
+Follow the sound: it plays from the direction you have to walk and gets faster as you get closer. Headphones help.
 Krypt sounds provided by Amethyst, used with permission.
 Hold Select and press Start, or press F2: accessibility settings, in any menu or on the pause menu.
 

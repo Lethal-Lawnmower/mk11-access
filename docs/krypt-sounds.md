@@ -6,9 +6,7 @@ Put a file with one of these names into `MK11Access/sounds/`. It is used from th
 
 | File | Heard | Notes |
 |---|---|---|
-| `way-ahead.wav` | the way is in front | repeated 1.4 to 3 times a second: best under 0.3 seconds |
-| `way-side.wav` | the way is to the side | the same length; easy to tell from the other two |
-| `way-behind.wav` | the way is behind | the same |
+| `way.wav` | from where the way goes | repeated up to 5 times a second: best under 0.15 seconds |
 | `arrived.wav` | at the goal | up to a second |
 | `chest.wav` | a closed chest near you | this and the next ones: every 2 seconds each, up to six things at once, so short (under 0.5 seconds) |
 | `soul-spire.wav` | a soul spire | |

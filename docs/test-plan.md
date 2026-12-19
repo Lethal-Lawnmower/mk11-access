@@ -51,7 +51,7 @@ Most useful to hear about: silence, something said twice, texts from another scr
 With headphones. The first start after installing makes the map; wait at the main menu for a few seconds.
 
 1. Enter the Krypt, hold L1: "Chests: ...". Go through categories and items with the D-pad. The game must not react.
-2. Choose a near chest, click the left stick, let go of L1. Turn until the two bright notes are in front, walk. "Arrived" at the chest.
+2. Choose a near chest, click the left stick, let go of L1. Turn until the sound is in front, walk; it gets faster. "Arrived" at the chest.
 3. Open it and hold L1 again: it must be gone from the list.
 4. Choose something behind a closed door: "way closed: ...". Open or break the door: the way goes on.
 5. Take a lift with a goal below.

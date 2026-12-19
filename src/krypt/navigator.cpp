@@ -265,7 +265,7 @@ void Navigator::follow(uint32_t now) {
     const std::vector<int> way = offered ? std::vector<int>{} : walk.way(r.plan->field, place);
     if (offered || (way.size() <= 8 && flat(walk.spot(way.back()), live_.feet) < kArrived)) {
         const std::wstring where = direction(r.target.at);
-        play_(Noise::Arrived, {r.target.at.x, r.target.at.y, r.target.at.z + 80}, options_.beacon / 100.0f, 1, false);
+        play_(Noise::Arrived, {r.target.at.x, r.target.at.y, r.target.at.z + 80}, options_.beacon / 100.0f, false);
         say_(L"Arrived, " + r.target.word + (where == L"here" ? L"" : L", " + where), false);
         return stop();
     }
@@ -298,10 +298,9 @@ void Navigator::follow(uint32_t now) {
     if (now < r.beep_at || !options_.beacon) return;
     Spot at = lift ? Spot{lift->at.x, lift->at.y, live_.feet.z} : walk.spot(goal);  // a lift's platform moves and is not in the map
     at.z += 120;
-    const float angle = std::fabs(turn_to(live_, at)), left = r.plan->field.at(place);
-    const Noise noise = angle < 0.35f ? Noise::Beacon : angle < 1.9f ? Noise::BeaconSide : Noise::BeaconBehind;
-    play_(noise, at, options_.beacon / 100.0f, at.z - 120 - live_.feet.z > 60 ? 1.12f : at.z - 120 - live_.feet.z < -60 ? 0.89f : 1.0f, false);
-    r.beep_at = now + (left < 400 ? 350 : left < 1000 ? 500 : 700);
+    play_(Noise::Beacon, at, options_.beacon / 100.0f, false);
+    // Always the same sound. It only comes faster: every 0.9 seconds from 30 metres on, every 0.2 at the goal.
+    r.beep_at = now + 200 + static_cast<uint32_t>(700 * std::clamp((r.plan->field.at(place) - 150) / 2850, 0.0f, 1.0f));
 }
 
 // The stick is pushed and nothing moves: something the map does not know. Goes around it.
@@ -355,7 +354,7 @@ void Navigator::world(uint32_t now) {
         const auto before = sounds_.find(n.name);
         uint32_t at = before == sounds_.end() ? now : before->second;
         if (!played && static_cast<int32_t>(now - at) >= 0) {
-            play_(n.noise, n.at, n.volume / 100.0f, 1, true);
+            play_(n.noise, n.at, n.volume / 100.0f, true);
             at = now + n.every;
             played = true;
         }

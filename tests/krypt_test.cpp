@@ -21,10 +21,10 @@ static void box(Body& b, float x0, float y0, float z0, float x1, float y1, float
 
 struct Scene {
     std::vector<std::wstring> said;
-    struct Played { Noise noise; Spot at; };
+    struct Played { Noise noise; Spot at; uint32_t when; };
     std::vector<Played> played;
     std::shared_ptr<KryptMap> map = std::make_shared<KryptMap>();
-    Navigator nav{[this](const std::wstring& text, bool) { said.push_back(text); }, [this](Noise n, Spot s, float, float, bool) { played.push_back({n, s}); }, [](std::function<void()> work) { work(); }};
+    Navigator nav{[this](const std::wstring& text, bool) { said.push_back(text); }, [this](Noise n, Spot s, float, bool) { played.push_back({n, s, now}); }, [](std::function<void()> work) { work(); }};
     Live live;
     uint32_t now = 100000;
 
@@ -57,7 +57,7 @@ struct Scene {
     // Walks after the sound. True on arrival.
     bool walk(int steps = 4000) {
         for (int i = 0; i < steps && nav.navigating(); ++i, now += 15) {
-            for (size_t n = played.size(); n--;) if (played[n].noise <= Noise::BeaconBehind) {
+            for (size_t n = played.size(); n--;) if (played[n].noise == Noise::Beacon) {
                 const float a = std::atan2(played[n].at.y - live.feet.y, played[n].at.x - live.feet.x);
                 live.yaw = a;
                 const Spot next = {live.feet.x + 4 * std::cos(a), live.feet.y + 4 * std::sin(a), live.feet.z};
@@ -71,6 +71,20 @@ struct Scene {
 };
 
 int main() {
+    {
+        Scene s;  // the beacon only ever comes faster on the way
+        s.open_list();
+        s.nav.move(ListMove::Right);
+        s.nav.choose(s.now);
+        check(s.walk(), "the far chest is reached");
+        std::vector<uint32_t> gaps;
+        uint32_t before = 0;
+        for (const auto& p : s.played) if (p.noise == Noise::Beacon) { if (before) gaps.push_back(p.when - before); before = p.when; }
+        check(gaps.size() > 4 && gaps.front() > gaps.back() + 100 && gaps.back() < 350, "faster when closer");
+        bool steady = true;
+        for (size_t i = 1; i < gaps.size(); ++i) steady &= gaps[i] <= gaps[i - 1] + 30;
+        check(steady, "never slower on the way");
+    }
     {
         Scene s;
         check(s.map->walk.barriers().size() == 1 && s.map->walk.barriers()[0].probe, "the door is known and can be asked for");
@@ -203,7 +217,7 @@ int main() {
     check(role_of("Krypt_Elevator_Collision") == Role::Ignored && role_of("Krypt_Chest_01") == Role::Furniture && role_of("STI_HammerWall") == Role::Door, "roles");
     check(is_hazard("SwingAxe_01") && is_hazard("Pendulum_01") && !is_hazard("Krypt_Pendulum_Door"), "dangers");
     for (int i = 0; i < static_cast<int>(Noise::kCount); ++i) {
-        const auto n = make_noise(static_cast<Noise>(i), 1);
+        const auto n = make_noise(static_cast<Noise>(i));
         float most = 0;
         for (const float v : n) most = std::max(most, std::fabs(v));
         check(n.size() > 2000 && most > 0.1f && std::fabs(n.back()) < 0.02f, "noise");
@@ -227,7 +241,7 @@ int main() {
         cut.resize(cut.size() - 1001);
         check(read_wav(cut).size() == 1499, "a cut file ends early");
         set_recording(Noise::Chest, a);
-        check(make_noise(Noise::Chest, 1) == a && make_noise(Noise::Chest, 2).size() == 500 && make_noise(Noise::Spire, 1) != a, "a recording replaces its sound only");
+        check(make_noise(Noise::Chest) == a && make_noise(Noise::Spire) != a, "a recording replaces its sound only");
         set_recording(Noise::Chest, {});
     }
     std::printf("krypt: %s\n", failed ? "failed" : "ok");

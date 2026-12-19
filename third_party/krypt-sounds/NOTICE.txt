@@ -4,9 +4,7 @@ They come from Amethyst's accessibility mod for Final Fantasy VII Rebirth. They 
 The permission is for this mod; for any other use ask Amethyst (https://accessibilitymods.com).
 
 Changed for this mod: silence cut off, loudness matched.
-  way-ahead    beacon, played twice
-  way-side     beacon
-  way-behind   beacon, at half speed
+  way          beacon
   arrived      in-control, shortened
   chest        chest
   door         door

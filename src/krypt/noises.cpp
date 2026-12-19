@@ -17,9 +17,7 @@ struct Note { float from, to, start_ms, length_ms, overtones, breath, loudness; 
 
 const std::vector<Note>& notes(Noise noise) {
     static const std::vector<Note> kNotes[] = {
-        {{1050, 1050, 0, 70, 0.5f, 0.5f, 0.8f}, {1575, 1575, 45, 80, 0.4f, 0.2f, 0.7f}},                       // Beacon: two bright notes, the way is ahead
-        {{800, 800, 0, 90, 0.6f, 0.6f, 0.8f}},                                                                // BeaconSide
-        {{380, 330, 0, 120, 0.8f, 0.5f, 0.9f}},                                                               // BeaconBehind: low
+        {{1050, 1050, 0, 70, 0.5f, 0.5f, 0.8f}, {1575, 1575, 45, 80, 0.4f, 0.2f, 0.7f}},                       // Beacon
         {{700, 700, 0, 90, 0.4f, 0.3f, 0.7f}, {1050, 1050, 90, 90, 0.4f, 0.2f, 0.7f}, {1400, 1400, 180, 200, 0.4f, 0.1f, 0.7f}},  // Arrived
         {{320, 300, 0, 50, 0.9f, 1.0f, 0.9f}, {480, 470, 70, 110, 0.7f, 0.3f, 0.6f}},                          // Chest: a wooden knock
         {{1900, 2300, 0, 260, 0.2f, 0.15f, 0.5f}, {2850, 3100, 60, 240, 0.1f, 0.1f, 0.3f}},                    // Spire: a glassy shimmer
@@ -51,7 +49,7 @@ std::vector<float> stretched(const std::vector<float>& in, double step) {
 }  // namespace
 
 const char* noise_file(Noise noise) {
-    static constexpr const char* kNames[] = {"way-ahead", "way-side", "way-behind", "arrived", "chest", "soul-spire", "key-object", "door", "breakable", "service", "danger"};
+    static constexpr const char* kNames[] = {"way", "arrived", "chest", "soul-spire", "key-object", "door", "breakable", "service", "danger"};
     static_assert(std::size(kNames) == static_cast<size_t>(Noise::kCount));
     return kNames[static_cast<size_t>(noise)];
 }
@@ -97,11 +95,11 @@ void set_recording(Noise noise, std::vector<float> samples) {
     g_recordings[static_cast<size_t>(noise)] = std::move(samples);
 }
 
-std::vector<float> make_noise(Noise noise, float pitch) {
+std::vector<float> make_noise(Noise noise) {
     {
         std::lock_guard lock(g_mutex);
         const std::vector<float>& recording = g_recordings[static_cast<size_t>(noise)];
-        if (!recording.empty()) return pitch == 1 ? recording : stretched(recording, pitch);
+        if (!recording.empty()) return recording;
     }
     constexpr float kTurn = 2 * 3.14159265f, kMaster = 0.5f;
     float length = 0;
@@ -113,7 +111,7 @@ std::vector<float> make_noise(Noise noise, float pitch) {
         float phase = 0;
         for (size_t i = 0; i < count && first + i < out.size(); ++i) {
             const float t = static_cast<float>(i) / count, ms = i * 1000.0f / kSampleRate;
-            phase += kTurn * pitch * (n.from + (n.to - n.from) * t) / kSampleRate;
+            phase += kTurn * (n.from + (n.to - n.from) * t) / kSampleRate;
             random = random * 1664525 + 1013904223;
             const float breath = (static_cast<float>(random >> 16) / 32768.0f - 1) * n.breath * std::exp(-ms / 18);
             const float tone = (std::sin(phase) + n.overtones * (std::sin(2 * phase) / 2 + std::sin(3 * phase) / 3 + std::sin(5 * phase) / 5)) / (1 + n.overtones * 0.7f);

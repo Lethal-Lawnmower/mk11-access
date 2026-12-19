@@ -10,7 +10,7 @@
 namespace mka::krypt {
 
 // One channel at kSampleRate, between -1 and 1.
-std::vector<float> make_noise(Noise noise, float pitch);
+std::vector<float> make_noise(Noise noise);
 
 // Name of the file that replaces a sound, without ".wav".
 const char* noise_file(Noise noise);
