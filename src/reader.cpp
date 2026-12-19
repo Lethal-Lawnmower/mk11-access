@@ -871,7 +871,8 @@ void Reader::tick_groups(uintptr_t id, Movie& m, uint32_t now) {
             const auto shown = [&](const std::string& prompt) { const auto l = m.labels.find(prompt); return l != m.labels.end() && is_shown_label(l->second); };
             if (shown("Prompt_1") && !shown("Prompt_0")) fresh.insert(fresh.begin(), L"Spear");  // this prompt has only a button
             // When the player cannot pay, the game takes the action away and leaves the price.
-            if (const auto hold = m.labels.find("Prompt_0.ButtonHoldMeter"); shown("Prompt_0") && hold != m.labels.end() && hold->second == "locked")
+            if (const auto hold = m.labels.find("Prompt_0.ButtonHoldMeter"); shown("Prompt_0") && hold != m.labels.end() && hold->second == "locked" &&
+                std::none_of(fresh.begin(), fresh.end(), [](const std::wstring& part) { return part == L"Locked" || part == L"LOCKED"; }))  // the game's own word
                 fresh.push_back(panel_text(m, "Prompt_0.BasicPopupMsgMain.msgText.Text").empty() && !panel_text(m, "Prompt_0.currencyText.Text").empty() ? L"not enough" : L"locked");
         }
         // What is left once the item's own words are gone, a bare "1", says nothing.

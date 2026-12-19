@@ -77,6 +77,7 @@ A few minutes in the courtyard. From the log:
 
 - Arrived at a chest 13 metres away.
 - A goal behind a weak wall: "way closed: Weak wall", then "Weak wall in the way, ahead". After it was broken the ray saw it as gone, the way went on, and the goal 15 metres away was reached.
+- The prompt at the water puzzle was "Locked, locked": the game's own word and the mod's. Now once.
 - The four lifts are read: one up, three down, as in the files.
 - The ten objects for the blindfold that are not hidden are two hidden walls and eight pieces of decoration. So the list names two "Hidden wall" without the blindfold.
 

@@ -827,6 +827,11 @@ int main() {
         g.text(prompt + ".BasicPopupMsgMain.msgText.Text", L""); g.label(prompt + ".ButtonHoldMeter", "Locked"); g.label(prompt, "BuildOn");
         g.wait(600);
         expect("Krypt: too expensive, the game takes the action away", {L"A, 5,000, not enough"});
+        g.label(prompt, "BuildOff"); g.wait(600);
+        g.text(prompt + ".currencyText.Text", L""); g.text(prompt + ".ButtonHoldMeter.buttonText.Text", L"");
+        g.text(prompt + ".BasicPopupMsgMain.msgText.Text", L"Locked"); g.label(prompt + ".ButtonHoldMeter", "Locked"); g.label(prompt, "BuildOn");
+        g.wait(600);
+        expect("Krypt: the game itself says locked", {L"Locked"});
         g.label(prompt, "BuildOff");
         g.text("Prompt_1.ButtonHoldMeter.buttonText.Text", L"[X]"); g.label("Prompt_1", "BuildOn");
         g.wait(600);
