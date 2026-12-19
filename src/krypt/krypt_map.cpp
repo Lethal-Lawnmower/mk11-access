@@ -10,7 +10,7 @@ namespace mka::krypt {
 namespace {
 
 constexpr Spot kStart = {10000, 160, 130};  // in the start room
-constexpr uint32_t kFormat = 0x3350414D;    // "MAP3"; changes with the way the map is made
+constexpr uint32_t kFormat = 0x3450414D;    // "MAP4"; changes with the way the map is made
 
 // The drawbridge is raised in the files, and events turn it down around its hinge. Its lowered shape is the floor there;
 // the raised one and an invisible wall are barriers until it falls.

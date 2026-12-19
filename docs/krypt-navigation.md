@@ -13,10 +13,10 @@ Built 2026-12-19. First run in the game the same day, see "First run".
 | Left stick click otherwise | currencies, as everywhere |
 
 While L1 is held the game does not see L1, the D-pad and the left stick click. Walking goes on.
-A line: "Chest, 23 metres, ahead left, 4 of 31". Metres are on foot. "Way closed: Gate" names the first closed thing on the way. "No way found" items come last.
+A line: "Chest, 23 metres, ahead left, 4 of 31". Metres are on foot. "Way closed: Door, opens with the first gong" names the first closed thing on the way and, if known, what opens it. "No way found" items come last.
 
 Categories: chests; soul spires; levers, chains and key objects; doors and walls; bodies; pots and other breakables; forge, shrine and kiosk; lifts; places. Empty ones are skipped.
-Objects of the other half (surface or Goro's Lair) are left out; lifts and places are always there.
+Objects of the other half (surface or Goro's Lair) are left out; places are always there, lifts with the end in this half.
 
 Sounds, each with its own volume in the settings, all from the direction where the thing is:
 
@@ -104,6 +104,25 @@ The places of lifts, the names of places and the dangers are the same for everyo
 Invented saves on the real map, from nothing opened to everything opened, with a walk in each: 128 of 148 arrived, 17 stopped at a door that was closed and was named. Two were limits of the simulation (no rides, a start inside a rockslide).
 One showed a fault: the sound cut the corner of a closed half of a door. Fixed.
 Level: tests and simulation. Not tried in the game: both bridges, the balcony, and whether the ray meets the invisible walls.
+
+## Fifth run (2026-12-19, DirectX 12, version 0.1.0 as of the fourth run)
+
+- From the courtyard the goal was a lift in Goro's Lair. The way led to the doors at (15, -2913), "Door in the way", and nothing said that only the second gong opens them, which lies behind them. The player was stuck there.
+- The lower end of the palace lift was offered from above as "5 metres", in a straight line through the floor.
+- Chests were offered by the game where the list had them; prices were read.
+
+Changed:
+
+- **What opens a closed door is said:** "way closed: Door, opens with the first gong". The table (`opener_of` in `kinds.cpp`) comes from the level's event graphs and names objects, not coordinates.
+- **Doors are taken in the order they can be opened** (`Navigator::by_progress`): first everything open, then what lies behind doors whose gong, lever, chain or tool can be reached, and so on.
+  So the way to the second gong no longer leads through the door that it opens. For this save: anything in the lair, "opens with the first gong"; first gong, "way closed: Weak wall". That is the order of the guides.
+  A tool counts as missing while the object that gives it can still be used.
+- **Metres are now on foot behind closed doors too.** Lifts are only listed at the end in the player's half.
+- The two gongs have their own names.
+- **Map fault:** seams between floor pieces, 15 to 45 cm wide, counted as gaps. One ran behind the doors that the first gong opens, so no way ever led through them, and one split the bank before the vault. Gaps narrower than the body (56 cm) are closed now.
+
+Invented saves again, 60 walks: 49 arrived, 8 stopped at a closed door that was named, 3 brushed the edge of a closed half of a double door or an egg sac, which the simulation counts as stuck.
+Level: tests and a replay with the doors of this log. Not yet tried in the game.
 
 ## Not known until another run in the game
 

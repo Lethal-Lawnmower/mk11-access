@@ -31,7 +31,7 @@ constexpr Line kLines[] = {
     {"eldergodpuzzle", L"Amulet wheel", C::KeyObjects, N::KeyObject}, {"flamejet_slot", L"Slot for a heart, soul or mind", C::KeyObjects, N::KeyObject},
     {"waterpuzzle", L"Water puzzle", C::KeyObjects, N::KeyObject}, {"hanginglight", L"Hanging light", C::KeyObjects, N::KeyObject}, {"hanginglamp", L"Hanging lamp", C::KeyObjects, N::KeyObject},
     {"chain_pull_broken", nullptr, C::KeyObjects, N::KeyObject}, {"chain_pull", L"Chain", C::KeyObjects, N::KeyObject}, {"lever", L"Lever", C::KeyObjects, N::KeyObject},
-    {"gong", L"Gong", C::KeyObjects, N::KeyObject},
+    {"gong_02", L"Second gong", C::KeyObjects, N::KeyObject}, {"gong", L"First gong", C::KeyObjects, N::KeyObject},
     {"skeletongate", L"Skeleton key gate", C::Doors, N::Door}, {"goro_door_left", nullptr, C::Doors, N::Door}, {"goro_door", L"Goro's door", C::Doors, N::Door},
     {"door_flamejet", L"Door with three slots", C::Doors, N::Door}, {"dragonlogodoor", L"Dragon logo door", C::Doors, N::Door}, {"pendulum_door", L"Pendulum door", C::Doors, N::Door},
     {"armourydoor", L"Armory door", C::Doors, N::Door}, {"door_wood", L"Wooden door", C::Doors, N::Door}, {"hammerdoor", L"Breakable door", C::Doors, N::WeakWall},
@@ -103,8 +103,49 @@ std::wstring obstacle_word(std::string_view thing) {
     return has(name, "egg") ? L"Egg sac" : has(name, "gate") || has(name, "grate") || has(name, "bars") ? L"Gate" : has(name, "door") ? L"Door" : has(name, "wall") ? L"Wall" : L"Something";
 }
 
-std::string_view opener_of(std::string_view barrier) {
-    return barrier == "Krypt_STI_Global_Event..StaticMeshActor_6" ? "Krypt_STI_Global_Event..MK11KryptStaticActor_0" : "";
+const Opener* opener_of(std::string_view barrier) {
+    static constexpr const char* kFirstGong = "Krypt_STI_Global_Event..MK11KryptStaticActor_11";
+    static constexpr const char* kSecondGong = "Krypt_STI_Global_Event..MK11KryptStaticActor_12";
+    static constexpr const wchar_t *kChain = L"opens with a chain", *kLever = L"opens with a lever";
+    static constexpr Opener kOpeners[] = {
+        {"Krypt_STI_Global_Event..InterpActor_6", kFirstGong, L"opens with the first gong", false}, {"Krypt_STI_Global_Event..InterpActor_7", kFirstGong, L"opens with the first gong", false},
+        {"Krypt_STI_Global_Event..InterpActor_4", kSecondGong, L"opens with the second gong", false}, {"Krypt_STI_Global_Event..InterpActor_9", kSecondGong, L"opens with the second gong", false},
+        {"Krypt_STI_Global_Event..InterpActor_12", "", L"opens with 10 heads on the spikes"}, {"Krypt_STI_Global_Event..InterpActor_13", "", L"opens with 10 heads on the spikes"},
+        {"Krypt_STI_Global_Event..InterpActor_16", "", L"opens with 15 heads on the spikes"}, {"Krypt_STI_Global_Event..InterpActor_17", "", L"opens with 15 heads on the spikes"},
+        {"Krypt_STI_Global_Event..InterpActor_14", "", L"opens with 25 heads on the spikes"}, {"Krypt_STI_Global_Event..InterpActor_15", "", L"opens with 25 heads on the spikes"},
+        {"Krypt_STI_Global_Event..StaticMeshActor_6", "Krypt_STI_Global_Event..MK11KryptStaticActor_0", L"needs Ermac's amulet"},
+        {"Krypt_STI_TR_Design..InterpActor_0", "Krypt_STI_TR_Design..MK11KryptStaticActor_17", L"opens with the two chests in the start room"},
+        {"Krypt_STI_TR_Design..InterpActor_1", "Krypt_STI_TR_Design..MK11KryptStaticActor_17", L"opens with the two chests in the start room"},
+        {"Krypt_STI_CY_Event..InterpActor_0", "Krypt_STI_CY_Event..MK11KryptStaticActor_7", kChain}, {"Krypt_STI_CY_Event..InterpActor_17", "Krypt_STI_CY_Event..MK11KryptStaticActor_12", kChain},
+        {"Krypt_STI_CY_Event..InterpActor_1", "Krypt_STI_CY_Event..MK11KryptStaticActor_5", kLever}, {"Krypt_STI_CY_Event..InterpActor_2", "Krypt_STI_CY_Event..MK11KryptStaticActor_6", kLever},
+        {"Krypt_STI_CY_Event..InterpActor_8", "Krypt_STI_CY_Event..MK11KryptStaticActor_14", kLever},
+        {"Krypt_STI_CY_Event..InterpActor_7", "Krypt_STI_CY_Event..MK11KryptStaticActor_8", L"opens with the dragon logo puzzle", false},
+        {"Krypt_STI_CY_Event..InterpActor_12", "Krypt_STI_CY_Event..MK11KryptStaticActor_283", L"comes down with the spear on two lamps", false},
+        {"Krypt_STI_CY_Event..StaticMeshActor_2", "Krypt_STI_CY_Event..MK11KryptStaticActor_283", L"comes down with the spear on two lamps", false},
+        {"Krypt_STI_CY_KenshiVision..InterpActor_0", "Krypt_STI_CY_KenshiVision..MK11KryptInterpActor_0", L"opens with three amulets", false},
+        {"Krypt_STI_CY_KenshiVision..InterpActor_71", "Krypt_STI_CY_KenshiVision..MK11KryptStaticActor_1", L"opens with the body pillar puzzle", false},
+        {"Krypt_STI_CY_KenshiVision..InterpActor_76", "Krypt_STI_CY_KenshiVision..MK11KryptStaticActor_1", L"opens with the body pillar puzzle", false},
+        {"Krypt_STI_CY_Blockout..MK11KryptStaticActor_0", "", L"opens with four chains"},
+        {"Krypt_STI_GC_Event..InterpActor_8", "Krypt_STI_GC_Event..MK11KryptStaticActor_2", kChain}, {"Krypt_STI_GL_Event..InterpActor_0", "Krypt_STI_GL_Event..MK11KryptStaticActor_0", kChain},
+        {"Krypt_STI_GL_Event..InterpActor_12", "Krypt_STI_GL_Event..MK11KryptStaticActor_15", kChain}, {"Krypt_STI_GL_Event..InterpActor_2", "Krypt_STI_GL_Event..MK11KryptStaticActor_2", kChain},
+        {"Krypt_STI_GL_Event..InterpActor_3", "Krypt_STI_GL_Event..MK11KryptStaticActor_5", kChain}, {"Krypt_STI_GL_Event..InterpActor_4", "Krypt_STI_GL_Event..MK11KryptStaticActor_7", kChain},
+        {"Krypt_STI_GL_Event..InterpActor_8", "Krypt_STI_GL_Event..MK11KryptStaticActor_10", kChain}, {"Krypt_STI_GL_Event..InterpActor_9", "Krypt_STI_GL_Event..MK11KryptStaticActor_11", kChain},
+        // All that stands in Goro's doorway.
+        {"Krypt_STI_CY_Design..InterpActor_26", "", L"needs the Cracked Horn of Motaro"}, {"Krypt_STI_CY_Design..MK11KryptInterpActor_0", "", L"needs the Cracked Horn of Motaro"},
+        {"Krypt_STI_CY_Design..MK11KryptStaticActor_240", "", L"needs the Cracked Horn of Motaro"},
+    };
+    for (const Opener& o : kOpeners) if (barrier == o.barrier) return &o;
+    return nullptr;
+}
+
+std::wstring_view tool_source(std::string_view thing) {
+    const std::string name = lower(thing);
+    if (has(name, "hammerwall") || has(name, "hammerdoor")) return L"Shao Kahn's hammer";
+    if (has(name, "kenshi")) return L"Kenshi's blindfold";
+    if (has(name, "ermacrubble") || has(name, "rockslide") || has(name, "repairablewalkway")) return L"Body with Ermac's amulet";
+    if (has(name, "goro_door") || has(name, "gorodoor")) return L"Cracked Horn of Motaro";
+    if (has(name, "drawbridge")) return L"Scorpion's spear";
+    return {};
 }
 
 bool is_hazard(std::string_view thing) {

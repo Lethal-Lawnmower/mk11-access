@@ -28,8 +28,16 @@ enum class Role {
 };
 Role role_of(std::string_view thing);
 std::wstring obstacle_word(std::string_view thing);
-// The object that has to be used before this barrier goes, by the game's fixed names; empty if it is not known or the barrier itself.
-std::string_view opener_of(std::string_view barrier);
+// What opens a barrier that is no object to use itself, from the level's event graphs. Names are the game's fixed ones.
+struct Opener {
+    const char* barrier;
+    const char* object = "";   // has to be used; empty: nothing that can be pointed at
+    const wchar_t* how = L"";
+    bool once = true;          // the object is used up, so while it can be used the barrier is closed
+};
+const Opener* opener_of(std::string_view barrier);
+// The object that gives the tool this barrier needs, by the mod's own word for it; empty if none.
+std::wstring_view tool_source(std::string_view thing);
 bool is_hazard(std::string_view thing);
 
 // Words for a place of the level's own map. Empty: not worth a line in the list.

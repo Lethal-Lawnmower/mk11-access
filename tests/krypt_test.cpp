@@ -241,6 +241,44 @@ int main() {
         s.nav.set_barriers({Navigator::Gone});
         check(s.walk() && s.last().rfind(L"Arrived", 0) == 0, "and on when it is open");
     }
+    {  // three rooms in a row and a fourth place behind both: the second gong must not be looked for behind its own door
+        Scene s;
+        Body fixed, first, second;
+        box(fixed, 0, 0, -20, 3000, 1000, 0);
+        for (const auto& [a, b, c, d] : {std::array<float, 4>{-20, 0, 0, 1000}, {3000, 0, 3020, 1000}, {0, -20, 3000, 0}, {0, 1000, 3000, 1020}, {1000, 200, 1020, 800}, {1000, 490, 2700, 510}}) box(fixed, a, b, 0, c, d, 300);
+        box(first, 1000, 0, 0, 1020, 200, 300);      // into the long lower room, 2000 long
+        box(second, 1000, 800, 0, 1020, 1000, 300);  // into the upper one
+        first.name = "Krypt_STI_Global_Event..InterpActor_6", first.thing = "Krypt_STI_CY_DoorHalf_HKX", first.moves = true;
+        second.name = "Krypt_STI_Global_Event..InterpActor_4", second.thing = "Krypt_STI_CY_DoorHalf_HKX", second.moves = true;
+        auto map = std::make_shared<KryptMap>();
+        map->walk.add_layer(WalkMap::Surface, {fixed, first, second});
+        s.nav.set_map(map);
+        auto things = std::make_shared<std::vector<Thing>>();
+        things->push_back({"Krypt_STI_Global_Event..MK11KryptStaticActor_11", kind_of("STI_GongVA"), {300, 500, 0}, true});
+        things->push_back({"Krypt_STI_Global_Event..MK11KryptStaticActor_12", kind_of("STI_Gong_02"), {1200, 900, 0}, true});
+        s.live.things = things;
+        s.live.feet = {500, 900, 0};
+        s.nav.tick(s.live, s.now);
+        s.nav.set_barriers({Navigator::There, Navigator::There});
+        s.open_list();
+        check(s.last().find(L"First gong, ") != std::wstring::npos && s.last().find(L"closed") == std::wstring::npos, "the first gong is open");
+        s.nav.move(ListMove::Right);
+        check(s.last().find(L"Second gong, ") != std::wstring::npos && s.last().find(L"way closed: Door, opens with the first gong") != std::wstring::npos, "the second gong is behind the first door, not behind its own");
+        s.nav.choose(s.now);
+        s.nav.list(false, s.now);
+        for (int i = 0; i < 3000 && s.last().find(L"in the way") == std::wstring::npos; ++i) s.walk(1);
+        check(s.last().rfind(L"Door in the way, ", 0) == 0 && s.last().find(L", opens with the first gong") != std::wstring::npos && s.live.feet.y < 400, "and the way leads there");
+    }
+    {  // a narrow seam in the floor is no gap, a wide one is
+        for (const float seam : {10.0f, 40.0f, 100.0f}) {
+            Body one, two;
+            box(one, 0, 0, -20, 1000, 1000, 0), box(two, 1000 + seam, 0, -20, 2000, 1000, 0);
+            WalkMap walk;
+            walk.add_layer(WalkMap::Surface, {one, two});
+            const auto field = walk.field({walk.nearest({100, 100, 0}, 50, 50)}, {}, WalkMap::Field::kFar);
+            check((field.at(walk.nearest({1900, 100, 0}, 50, 50)) != WalkMap::Field::kFar) == (seam < 50), "seams");
+        }
+    }
     {  // another save: the same door, known from its object although it is far away
         Scene s;
         s.nav.set_barriers({Navigator::Unseen});

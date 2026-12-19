@@ -76,6 +76,7 @@ private:
         std::wstring unsure;                                                          // Open: a door on the way nobody has looked at yet
         std::wstring note;                                                            // a lift that is at its other end
     };
+    struct Obstacle { std::wstring word, how; std::wstring text() const { return how.empty() ? word : word + L", " + how; } };
     struct Listing { std::atomic<bool> done = false; std::vector<Entry> entries; };
     struct Plan { std::atomic<bool> done = false; bool lost = false; WalkMap::Field field; Reach reach = Reach::None; std::vector<WalkMap::Pass> pass; std::wstring obstacle; };
     struct Route {
@@ -91,7 +92,9 @@ private:
 
     Pass pass_now(const std::vector<Spot>& bumps) const;
     static std::vector<int> starts_at(const WalkMap& walk, const Entry& target, const WalkMap::Field* among);
-    static std::wstring first_obstacle(const KryptMap& map, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start, WalkMap::Pass what = WalkMap::Pass::Blocked);
+    static Obstacle first_obstacle(const KryptMap& map, const std::vector<uint8_t>& closed, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start, WalkMap::Pass what = WalkMap::Pass::Blocked);
+    using Things = std::vector<Thing>;
+    static WalkMap::Field by_progress(const KryptMap& map, const std::vector<uint8_t>& closed, const Things& things, int here, const std::vector<WalkMap::LiftAt>& lifts, Pass& pass, const Entry* until);
     static int standing(const WalkMap& walk, const Spot& feet, const WalkMap::Field* among = nullptr);
     void judge_barriers();
     void watch_lifts(const Live& before);

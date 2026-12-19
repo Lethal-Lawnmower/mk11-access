@@ -31,6 +31,7 @@ In tutorials: right stick up and down go through the text, right stick click rea
 F3: reads the whole screen.
 Left stick click, or F4, outside fights: your currencies. "Last seen" marks amounts from an earlier screen, which may be old.
 In the Krypt: hold L1 (LB) for the navigation list. D-pad up and down: category. Left and right: item. Left stick click: start or stop the way there.
+If the way is closed, the list says what opens it, such as "Door, opens with the first gong". Choose that next: the first gong is in the list too.
 "Way closed" names the first door or wall on the way. The way then leads to it; break or open it and the way goes on.
 Follow the sound: it plays from the direction you have to walk and gets faster as you get closer. Headphones help.
 Krypt sounds provided by Amethyst, used with permission.

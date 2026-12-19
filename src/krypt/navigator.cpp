@@ -31,6 +31,8 @@ std::wstring metres(float cm) {
     return std::to_wstring(m) + (m == 1 ? L" metre" : L" metres");
 }
 
+bool has_no_face(std::string_view thing) { return thing.find("Level_Collision") != thing.npos; }
+
 }  // namespace
 
 void Navigator::set_map(std::shared_ptr<const KryptMap> map) {
@@ -57,8 +59,10 @@ void Navigator::judge_barriers() {
     for (size_t i = 0; i < now.size(); ++i) {
         const Barrier& b = map_->walk.barriers()[i];
         if (now[i] == Unseen && waiting.count(b.name)) now[i] = There;
-        const std::string_view opener = opener_of(b.name);
-        if (!opener.empty() && waiting.count(opener)) now[i] = There;
+        const Opener* const opener = opener_of(b.name);
+        if (!opener || !opener->once || !waiting.count(opener->object)) continue;
+        // The ray may not meet the invisible wall in front of the broken bridge, so there the bridge itself decides.
+        if (now[i] == Unseen || has_no_face(b.thing)) now[i] = There;
     }
     if (now == closed_) return;
     closed_ = std::move(now);
@@ -141,7 +145,7 @@ std::vector<int> Navigator::starts_at(const WalkMap& walk, const Entry& target, 
 
 // The first closed thing on a way. `from` is where the way through the field begins; towards_start: the player is at the
 // start of the field, so the last one counts.
-std::wstring Navigator::first_obstacle(const KryptMap& map, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start, WalkMap::Pass what) {
+Navigator::Obstacle Navigator::first_obstacle(const KryptMap& map, const std::vector<uint8_t>& closed, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start, WalkMap::Pass what) {
     int hit = WalkMap::kNone;
     for (const int p : map.walk.way(field, from)) {
         if (pass[p] != what) continue;
@@ -149,9 +153,51 @@ std::wstring Navigator::first_obstacle(const KryptMap& map, const WalkMap::Field
         if (!towards_start) break;
     }
     if (hit == WalkMap::kNone) return {};
-    for (const Barrier& b : map.walk.barriers())
-        if (role_of(b.thing) == Role::Door && std::binary_search(b.places.begin(), b.places.end(), hit)) return obstacle_word(b.thing);
-    return L"Something";
+    for (size_t i = 0; i < map.walk.barriers().size(); ++i) {
+        const Barrier& b = map.walk.barriers()[i];
+        if (closed[i] == Gone || role_of(b.thing) != Role::Door || !std::binary_search(b.places.begin(), b.places.end(), hit)) continue;
+        const Opener* const opener = opener_of(b.name);
+        return {obstacle_word(b.thing), opener ? opener->how : L""};
+    }
+    return {L"Something", {}};
+}
+
+// The way as it can really be gone, with closed doors on it: first everything that is open, then what lies behind the doors
+// whose gong, lever, chain or tool is within reach, and so on. So no way to a gong leads through the door that it opens.
+// Doors that come too late for `until` are Shut in `pass`; the others stay Blocked.
+WalkMap::Field Navigator::by_progress(const KryptMap& map, const std::vector<uint8_t>& closed, const Things& things, int here, const std::vector<WalkMap::LiftAt>& lifts, Pass& pass, const Entry* until) {
+    const WalkMap& walk = map.walk;
+    std::vector<uint8_t> shut(walk.size());  // closed doors over each place
+    std::vector<size_t> doors;
+    for (size_t i = 0; i < closed.size(); ++i) {
+        if (closed[i] != There || role_of(walk.barriers()[i].thing) != Role::Door) continue;
+        doors.push_back(i);
+        for (const int32_t p : walk.barriers()[i].places) ++shut[p], pass[p] = WalkMap::Pass::Shut;
+    }
+    WalkMap::Field field = walk.field({here}, pass, kThrough, lifts);
+    const auto reached = [&](const Entry& e) { return !starts_at(walk, e, &field).empty(); };
+    const auto can_open = [&](const Barrier& b) {
+        const Opener* const opener = opener_of(b.name);
+        const std::wstring_view tool = tool_source(b.thing);
+        bool pointed = false;
+        for (const Thing& t : things) {
+            const bool opens = opener && *opener->object && t.name == opener->object && (t.usable || !opener->once), gives = !tool.empty() && t.usable && t.kind.word == tool;
+            if (!opens && !gives) continue;
+            if (!reached({t.name, t.kind.word, Category::KeyObjects, t.at, 0, Reach::None, {}, {}, {}})) return false;
+            pointed |= opens;
+        }
+        return pointed || std::any_of(b.places.begin(), b.places.end(), [&](int32_t p) { return walk.beside(p, field); });
+    };
+    while (!doors.empty() && !(until && reached(*until))) {
+        std::vector<int32_t> opened;
+        auto later = std::stable_partition(doors.begin(), doors.end(), [&](size_t i) { return can_open(walk.barriers()[i]); });
+        if (later == doors.begin()) later = doors.end();  // nobody knows how: the rest all at once
+        for (auto door = doors.begin(); door != later; ++door)
+            for (const int32_t p : walk.barriers()[*door].places) if (!--shut[p]) pass[p] = WalkMap::Pass::Blocked, opened.push_back(p);
+        doors.erase(doors.begin(), later);
+        walk.extend(field, opened, pass, kThrough, lifts);
+    }
+    return field;
 }
 
 // ---- the list ---------------------------------------------------------------
@@ -165,7 +211,7 @@ void Navigator::list(bool held, uint32_t now) {
     if (route_.on) selected_ = route_.target.name, category_ = route_.target.category;
     speak_when_ready_ = true;
     listing_ = std::make_shared<Listing>();
-    later_([out = listing_, map = map_, pass = pass_now({}), lifts = lifts_, things = live_.things, feet = live_.feet] {
+    later_([out = listing_, map = map_, pass = pass_now({}), closed = closed_, lifts = lifts_, things = live_.things, feet = live_.feet] {
         const WalkMap& walk = map->walk;
         std::vector<Entry>& entries = out->entries;
         for (const Thing& t : *things) {
@@ -174,6 +220,7 @@ void Navigator::list(bool held, uint32_t now) {
             for (const Lift& l : KryptMap::lifts()) if (entries.back().word == L"Lever" && flat(t.at, l.at) < 60 && std::fabs(t.at.z - l.at.z) < 120) entries.back().word = L"Lift lever";
         }
         for (const Lift& l : KryptMap::lifts()) {
+            if (WalkMap::layer_at(l.at.z) != WalkMap::layer_at(feet.z)) continue;  // the other end of it
             entries.push_back({"lift " + plain(l.word), l.word, Category::Lifts, l.at, 0, Reach::None, {}, {}, {}});
             for (int i = 0; i < walk.lifts(); ++i)
                 for (const bool upper : {true, false})
@@ -185,20 +232,29 @@ void Navigator::list(bool held, uint32_t now) {
                 entries.push_back({"place " + m.name + std::to_string(static_cast<int>(m.x)), word, Category::Places, {m.x, m.y, m.z - 128}, 0, Reach::None, {}, {}, {}});
         const int here = standing(walk, feet);
         const auto open = here == WalkMap::kNone ? WalkMap::Field{} : walk.field({here}, pass, WalkMap::Field::kFar, lifts);
-        WalkMap::Field any;
+        // On foot, without the ride in a lift.
+        const auto length = [&](const std::vector<int>& way) {
+            float sum = 0;
+            for (size_t i = 1; i < way.size(); ++i) if (const float step = walk.distance(way[i - 1], way[i]); step < 300) sum += step;
+            return sum;
+        };
+        WalkMap::Field steps;
+        Pass steps_pass;
         for (Entry& e : entries) {
             e.way = flat(e.at, feet);
             if (here == WalkMap::kNone) continue;
             if (const auto at = starts_at(walk, e, &open); !at.empty()) {
                 e.reach = Reach::Open;
-                const std::vector<int> way = walk.way(open, at[0]);
-                e.way = 0;
-                e.unsure = first_obstacle(*map, open, pass, at[0], true, WalkMap::Pass::Unsure);
-                for (size_t i = 1; i < way.size(); ++i) if (const float step = walk.distance(way[i - 1], way[i]); step < 300) e.way += step;  // not the ride in a lift
+                e.way = length(walk.way(open, at[0]));
+                e.unsure = first_obstacle(*map, closed, open, pass, at[0], true, WalkMap::Pass::Unsure).text();
                 continue;
             }
-            if (any.length.empty()) any = walk.field({here}, pass, kThrough, lifts);
-            if (const auto at = starts_at(walk, e, &any); !at.empty()) e.reach = Reach::Behind, e.obstacle = first_obstacle(*map, any, pass, at[0], true);
+            if (steps.length.empty()) steps_pass = pass, steps = by_progress(*map, closed, *things, here, lifts, steps_pass, nullptr);
+            if (const auto at = starts_at(walk, e, &steps); !at.empty()) {
+                e.reach = Reach::Behind;
+                e.way = length(walk.way(steps, at[0]));
+                e.obstacle = first_obstacle(*map, closed, steps, steps_pass, at[0], true).text();
+            }
         }
         std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
             if (a.note.empty() != b.note.empty()) return a.note.empty();  // what cannot be used from here comes last
@@ -286,18 +342,18 @@ void Navigator::ask_plan(uint32_t now) {
     route_.next = std::make_shared<Plan>();
     route_.barriers = barrier_version_;
     route_.asked = now;
-    later_([out = route_.next, map = map_, pass = pass_now(route_.bumps), lifts = lifts_, target = route_.target, feet = live_.feet]() mutable {
+    later_([out = route_.next, map = map_, pass = pass_now(route_.bumps), closed = closed_, things = live_.things, lifts = lifts_, target = route_.target, feet = live_.feet]() mutable {
         const WalkMap& walk = map->walk;
         const int here = standing(walk, feet);
         // From the player first: only a place beside the target that can be reached is a good end.
-        for (const float through : {WalkMap::Field::kFar, kThrough}) {
+        for (const float through : {WalkMap::Field::kFar, kThrough}) {  // open, or through doors in the order they can be opened
             if (here == WalkMap::kNone) break;
-            const auto reached = walk.field({here}, pass, through, lifts);
+            const auto reached = through == kThrough ? by_progress(*map, closed, *things, here, lifts, pass, &target) : walk.field({here}, pass, through, lifts);
             const auto ends = starts_at(walk, target, &reached);
             if (ends.empty()) continue;
             out->field = walk.field(ends, pass, through, lifts, true);
             out->reach = through == kThrough ? Reach::Behind : Reach::Open;
-            if (out->reach == Reach::Behind) out->obstacle = first_obstacle(*map, out->field, pass, here, false);
+            if (out->reach == Reach::Behind) out->obstacle = first_obstacle(*map, closed, out->field, pass, here, false).text();
             break;
         }
         out->lost = here == WalkMap::kNone;
@@ -349,8 +405,10 @@ void Navigator::follow(uint32_t now) {
         const float step = walk.distance(way[i - 1], way[i]);
         if (r.plan->pass[way[i]] == WalkMap::Pass::Blocked && r.plan->reach == Reach::Behind) {
             const Spot where = walk.spot(way[i]);
-            if (r.said_obstacle == WalkMap::kNone || flat(walk.spot(r.said_obstacle), where) > 300)
-                say_(first_obstacle(*map_, r.plan->field, r.plan->pass, way[i], false) + L" in the way, " + direction(where), false);
+            if (r.said_obstacle == WalkMap::kNone || flat(walk.spot(r.said_obstacle), where) > 300) {
+                const Obstacle o = first_obstacle(*map_, closed_, r.plan->field, r.plan->pass, way[i], false);
+                say_(o.word + L" in the way, " + direction(where) + (o.how.empty() ? L"" : L", " + o.how), false);
+            }
             r.said_obstacle = way[i];
             break;
         }

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iosfwd>
 #include <limits>
+#include <queue>
 #include <string>
 #include <vector>
 
@@ -54,7 +55,7 @@ public:
 
     const std::vector<Barrier>& barriers() const { return barriers_; }
     // What each place costs now. Set from the state of the barriers.
-    enum class Pass : uint8_t { Free, Costly, Unsure, Blocked };  // Unsure: a door nobody has looked at yet
+    enum class Pass : uint8_t { Free, Costly, Unsure, Blocked, Shut };  // Unsure: a door nobody has looked at yet; Shut: no way through, whatever `through` is
     struct Field {
         static constexpr float kFar = std::numeric_limits<float>::infinity();
         std::vector<float> length;   // way from the start, in cm; kFar where there is none
@@ -64,6 +65,10 @@ public:
     // Ways between all places and the nearest of `starts`. Blocked places cost `through` centimetres; kFar: no way through.
     // `towards`: the player walks to the start, otherwise away from it. It matters for `lifts`, the state of each; Unknown: both ways.
     Field field(const std::vector<int>& starts, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts = {}, bool towards = false) const;
+    // Goes on from a field after some Shut places became Blocked or better. What was reached before keeps its way.
+    void extend(Field& field, const std::vector<int32_t>& opened, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts) const;
+    // Whether the field reaches this place or one next to it.
+    bool beside(int place, const Field& field) const;
     // The way from a place to the start of the field: the places one after another.
     std::vector<int> way(const Field& field, int from) const;
     float distance(int a, int b) const;
@@ -73,6 +78,8 @@ public:
     bool save(std::ostream& out) const;
     bool load(std::istream& in);
 private:
+    using Queue = std::priority_queue<std::pair<float, int>, std::vector<std::pair<float, int>>, std::greater<>>;
+    void spread(Field& field, Queue& open, const std::vector<uint8_t>& fixed, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts, bool towards) const;
     struct LayerGrid { int first = 0, count = 0, x0 = 0, y0 = 0, width = 0, height = 0; std::vector<int32_t> column; };  // column: first place of each cell, one more at the end
     struct Link { int from, to; };
     void index(LayerGrid& g);
