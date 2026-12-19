@@ -50,8 +50,9 @@ public:
 
     void set_map(std::shared_ptr<const KryptMap> map);
     void set_options(const Options& options) { options_ = options; }
-    // Whether each barrier of the map is there, in the map's order. Call when something changed.
-    void set_barriers(std::vector<uint8_t> closed);
+    // Each barrier of the map, in the map's order, as far as the game was asked. Call when something changed.
+    enum Barriers : uint8_t { Gone, There, Unseen };
+    void set_barriers(std::vector<uint8_t> seen);
 
     void list(bool held, uint32_t now);
     bool list_open() const { return held_; }
@@ -72,10 +73,11 @@ private:
         float way = 0;                                                                // cm on foot; straight line if not Open
         Reach reach = Reach::None;
         std::wstring obstacle;                                                        // Behind: what is in the way first
+        std::wstring unsure;                                                          // Open: a door on the way nobody has looked at yet
         std::wstring note;                                                            // a lift that is at its other end
     };
     struct Listing { std::atomic<bool> done = false; std::vector<Entry> entries; };
-    struct Plan { std::atomic<bool> done = false; bool lost = false; WalkMap::Field field; Reach reach = Reach::None; std::vector<WalkMap::Pass> pass; };
+    struct Plan { std::atomic<bool> done = false; bool lost = false; WalkMap::Field field; Reach reach = Reach::None; std::vector<WalkMap::Pass> pass; std::wstring obstacle; };
     struct Route {
         bool on = false;
         Entry target;
@@ -89,7 +91,9 @@ private:
 
     Pass pass_now(const std::vector<Spot>& bumps) const;
     static std::vector<int> starts_at(const WalkMap& walk, const Entry& target, const WalkMap::Field* among);
-    static std::wstring first_obstacle(const KryptMap& map, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start);
+    static std::wstring first_obstacle(const KryptMap& map, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start, WalkMap::Pass what = WalkMap::Pass::Blocked);
+    static int standing(const WalkMap& walk, const Spot& feet, const WalkMap::Field* among = nullptr);
+    void judge_barriers();
     void watch_lifts(const Live& before);
     void ask_plan(uint32_t now);
     void listing_ready();
@@ -106,7 +110,7 @@ private:
     Later later_;
     Options options_;
     std::shared_ptr<const KryptMap> map_;
-    std::vector<uint8_t> closed_;
+    std::vector<uint8_t> seen_, closed_;                                              // as asked, and with what the objects tell
     std::vector<WalkMap::LiftAt> lifts_, levers_;                                     // where each platform is, and where its lever was last read
     int barrier_version_ = 0;                                                         // also counts changes of the lifts
     Live live_;

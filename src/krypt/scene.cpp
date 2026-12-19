@@ -2,6 +2,7 @@
 #include "scene.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <numbers>
@@ -193,6 +194,26 @@ void merged_bodies(World& world, const Package& p, const std::set<int32_t>& leve
     }
 }
 
+// The merged walls can hold a copy of a piece that events switch off. It must not count as a fixed wall.
+void drop_copies(std::vector<Body>& bodies) {
+    using Box = std::array<float, 6>;
+    const auto box = [](const Body& b) {
+        Box out = {1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+        for (size_t i = 0; i < b.triangles.size(); ++i) out[i % 3] = std::min(out[i % 3], b.triangles[i]), out[i % 3 + 3] = std::max(out[i % 3 + 3], b.triangles[i]);
+        return out;
+    };
+    std::vector<Box> moving;
+    for (const Body& b : bodies) if (b.moves) moving.push_back(box(b));
+    std::erase_if(bodies, [&](const Body& b) {
+        if (b.moves) return false;
+        const Box one = box(b);
+        return std::any_of(moving.begin(), moving.end(), [&](const Box& other) {
+            for (int k = 0; k < 6; ++k) if (std::fabs(one[k] - other[k]) > 1) return false;
+            return true;
+        });
+    });
+}
+
 }  // namespace
 
 std::vector<Body> read_scene(const std::vector<const Package*>& packages, const std::vector<std::string>& areas) {
@@ -209,6 +230,7 @@ std::vector<Body> read_scene(const std::vector<const Package*>& packages, const 
         own_bodies(world, *p, levels, out);
         merged_bodies(world, *p, levels, out);
     }
+    drop_copies(out);
     return out;
 }
 

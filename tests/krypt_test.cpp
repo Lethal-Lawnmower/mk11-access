@@ -42,6 +42,7 @@ struct Scene {
         map->walk.add_lift({1900, 900, 0}, {900, 900, -4000});
         map->walk.keep_connected(map->walk.nearest({100, 100, 0}, 50, 50));
         nav.set_map(map);
+        nav.set_barriers({Navigator::Gone});
         live.free = true;
         live.feet = {100, 100, 0};
         auto things = std::make_shared<std::vector<Thing>>();
@@ -221,6 +222,35 @@ int main() {
         check(s.last().rfind(L"Chests: going there, Chest, ", 0) == 0, "the list opens at the goal");
         s.nav.choose(s.now);
         check(!s.nav.navigating() && s.last() == L"Navigation stopped", "the same again stops");
+    }
+    {  // nobody has looked at the door yet: no claim that the way is open, and none that it is closed
+        Scene s;
+        s.nav.set_barriers({Navigator::Unseen});
+        s.open_list();
+        s.nav.move(ListMove::Right);
+        check(s.last().find(L"way may be closed: Wooden door") != std::wstring::npos, "a door not looked at yet is said to be unsure");
+        s.nav.choose(s.now);
+        s.nav.list(false, s.now);
+        s.walk(60);
+        check(s.nav.navigating(), "the way there starts all the same");
+        s.nav.set_barriers({Navigator::There});
+        bool told = false;
+        s.walk(200);
+        for (const auto& t : s.said) told |= t.rfind(L"Way closed: Wooden door", 0) == 0;
+        check(told, "told as soon as the door turns out closed");
+        s.nav.set_barriers({Navigator::Gone});
+        check(s.walk() && s.last().rfind(L"Arrived", 0) == 0, "and on when it is open");
+    }
+    {  // another save: the same door, known from its object although it is far away
+        Scene s;
+        s.nav.set_barriers({Navigator::Unseen});
+        auto things = std::make_shared<std::vector<Thing>>(*s.live.things);
+        things->push_back({"Level..Door_1", kind_of("Krypt_Door_Wood"), {1010, 500, 100}, true});
+        s.live.things = things;
+        s.nav.tick(s.live, s.now);
+        s.open_list();
+        s.nav.move(ListMove::Right);
+        check(s.last().find(L"way closed: Wooden door") != std::wstring::npos, "a door that can still be opened is closed");
     }
     {
         Scene s;  // a lever just behind the wall, with the door closed: near, but not to be reached from this side

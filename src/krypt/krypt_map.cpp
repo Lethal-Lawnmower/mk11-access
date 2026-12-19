@@ -10,7 +10,27 @@ namespace mka::krypt {
 namespace {
 
 constexpr Spot kStart = {10000, 160, 130};  // in the start room
-constexpr uint32_t kFormat = 0x3250414D;    // "MAP2"; changes with the way the map is made
+constexpr uint32_t kFormat = 0x3350414D;    // "MAP3"; changes with the way the map is made
+
+// The drawbridge is raised in the files, and events turn it down around its hinge. Its lowered shape is the floor there;
+// the raised one and an invisible wall are barriers until it falls.
+void add_lowered_drawbridge(std::vector<Body>& bodies) {
+    constexpr Spot kHinge = {-3222.3f, -6453.6f, -908.9f};
+    constexpr float kTurn = (56.2555f - 0.1044f) * 3.14159265f / 180;  // from the first to the last key of its track
+    for (size_t i = 0; i < bodies.size(); ++i) {
+        if (bodies[i].name != "Krypt_STI_CY_Event..InterpActor_12") continue;
+        Body lowered;
+        lowered.triangles = bodies[i].triangles;
+        for (size_t k = 0; k + 2 < lowered.triangles.size(); k += 3) {
+            float &x = lowered.triangles[k], &z = lowered.triangles[k + 2];
+            const float dx = x - kHinge.x, dz = z - kHinge.z;
+            x = kHinge.x + dx * std::cos(kTurn) + dz * std::sin(kTurn);
+            z = kHinge.z - dx * std::sin(kTurn) + dz * std::cos(kTurn);
+        }
+        bodies.push_back(std::move(lowered));
+        return;
+    }
+}
 
 int64_t square(float x, float y) { return int64_t{static_cast<int>(std::floor(x / 500))} << 32 ^ static_cast<uint32_t>(static_cast<int>(std::floor(y / 500))); }
 
@@ -54,6 +74,7 @@ bool KryptMap::build(const Package& island, const Package& lair) {
     if (!island.good() || !lair.good()) return false;
     const std::vector<const Package*> both = {&island, &lair};
     std::vector<Body> scenes[2] = {read_scene(both, {"CY", "CS", "GT", "PT", "PB", "TR", "Gl"}), read_scene(both, {"GL", "GC", "GT", "Gl"})};
+    add_lowered_drawbridge(scenes[0]);
     walk.add_layer(WalkMap::Surface, scenes[0]);
     walk.add_layer(WalkMap::Lair, scenes[1]);
     for (size_t i = 0; i + 1 < lifts().size(); i += 2) walk.add_lift(lifts()[i].at, lifts()[i + 1].at);

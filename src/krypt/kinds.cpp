@@ -87,7 +87,7 @@ Kind kind_of(std::string_view asset) {
 
 Role role_of(std::string_view thing) {
     const std::string name = lower(thing);
-    for (const char* part : {"elevator", "cagedoor", "cageplatform", "cagetop", "pendulum_01", "smasher", "swingaxe", "level_collision"}) if (has(name, part)) return Role::Ignored;
+    for (const char* part : {"elevator", "cagedoor", "cageplatform", "cagetop", "pendulum_01", "smasher", "swingaxe", "level_collision_key"}) if (has(name, part)) return Role::Ignored;
     for (const char* part : {"chest", "spire", "monk", "pot_0", "skeleton0", "lever", "chain_pull", "headspike", "foodog", "gong", "pedestal", "brazier", "shrine", "dummy", "box_moving", "pedastal"})
         if (has(name, part)) return Role::Furniture;
     return Role::Door;
@@ -97,8 +97,14 @@ std::wstring obstacle_word(std::string_view thing) {
     const Kind kind = kind_of(thing);
     if (kind.known && kind.category == Category::Doors) return kind.word;
     const std::string name = lower(thing);
+    if (has(name, "drawbridge")) return L"Drawbridge";
+    if (has(name, "level_collision")) return L"Bridge";  // the invisible walls in front of the broken bridge and the drawbridge
     if (has(name, "goro_door") || has(name, "gorodoor")) return L"Goro's door";
     return has(name, "egg") ? L"Egg sac" : has(name, "gate") || has(name, "grate") || has(name, "bars") ? L"Gate" : has(name, "door") ? L"Door" : has(name, "wall") ? L"Wall" : L"Something";
+}
+
+std::string_view opener_of(std::string_view barrier) {
+    return barrier == "Krypt_STI_Global_Event..StaticMeshActor_6" ? "Krypt_STI_Global_Event..MK11KryptStaticActor_0" : "";
 }
 
 bool is_hazard(std::string_view thing) {

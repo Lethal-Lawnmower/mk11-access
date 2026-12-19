@@ -78,7 +78,7 @@ With every door and movable object taken away:
 The other 33 chests and spires are on small places the test map does not join: ledges, spots behind rubble, or a floor too narrow for cells of 15 cm. Each needs a look.
 
 With every door closed the map falls into about 45 named parts. So the state of doors must come from the running game.
-One ledge at (-8677, -1042) is 176 cm above its surroundings: down only, unless a repaired bridge changes that.
+The ledge at (-8677, -1042) is an invisible wall in front of the broken bridge, switched off by the repair.
 
 ## Lifts
 

@@ -192,9 +192,9 @@ void LiveReader::cast_rays(const Spot& feet) {
         const size_t i = doors_[next_door_];
         next_door_ = (next_door_ + 1) % doors_.size();
         const Barrier& b = barriers[i];
-        // Only what is surely loaded; the rest keeps its last state.
+        // Only what is surely loaded; the rest stays Unseen or keeps its last state.
         if (WalkMap::layer_at(b.centre.z) == WalkMap::layer_at(feet.z) && std::hypot(b.centre.x - feet.x, b.centre.y - feet.y) < 8000) {
-            const uint8_t closed = (ray(&b.from.x, &b.to.x, 0) || ray(&b.to.x, &b.from.x, 0)) ? 1 : 0;
+            const uint8_t closed = (ray(&b.from.x, &b.to.x, 0) || ray(&b.to.x, &b.from.x, 0)) ? Navigator::There : Navigator::Gone;
             ++rays;
             if (closed != closed_[i]) {
                 closed_[i] = closed;
@@ -262,7 +262,7 @@ void LiveReader::update(uintptr_t player, bool ray_checked) {
             map_ = g_shared.map;
             doors_.clear();
             next_door_ = 0;
-            closed_.assign(map_ ? map_->walk.barriers().size() : 0, 0);
+            closed_.assign(map_ ? map_->walk.barriers().size() : 0, Navigator::Unseen);
             for (size_t i = 0; i < closed_.size(); ++i) if (map_->walk.barriers()[i].probe && role_of(map_->walk.barriers()[i].thing) == Role::Door) doors_.push_back(i);
             log_write("Krypt: %u doors and walls to watch, rays %s", static_cast<unsigned>(doors_.size()), ray_checked ? "possible" : "not possible");
         }

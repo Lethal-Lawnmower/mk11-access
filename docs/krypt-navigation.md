@@ -39,7 +39,7 @@ Speech on the way: start, arrival, "... in the way", "Lift here, push the lever 
 
 - The map is made in the background at the first start of the game, and loaded on entering the Krypt.
 - Reading happens after the game's own update of the Krypt player (hook site KryptPlayer), 48 objects for each picture.
-- Doors: each of the 103 doors, gates and walls has a short line in the map that crosses it and nothing else. The mod asks the game's own ray function (site KryptRay, called, not hooked) whether it is still there, three doors for each picture, within 80 metres. A change makes a new route.
+- Doors: each of the 107 doors, gates and walls has a short line in the map that crosses it and nothing else. The mod asks the game's own ray function (site KryptRay, called, not hooked) whether it is still there, three doors for each picture, within 80 metres. Farther ones count as unseen. A change makes a new route.
 - The route is worked out from the goal to everywhere, so leaving the way needs no new one.
 - Steam Audio (phonon.dll) only runs in the Krypt. Ears: the character's head, turned as the camera, because the stick follows the camera. The game's own sound is not touched.
 
@@ -87,6 +87,23 @@ A few minutes in the courtyard. From the log:
   Now: "not here, it is down and cannot be called", last in the list, and choosing it explains this instead of starting.
 - Goro's door could not be chosen ("no way found"), because its middle is nearly 3.7 metres up. Fixed; as an obstacle it now has its name too. In this save the first closed thing on the way there is another one, the doors at (15, -2913), so "way closed: Door" is right.
 - Level: tests and a replay with the doors of this log. Not yet tried in the game.
+
+## Any save (2026-12-19)
+
+Checked whether anything assumes one player's progress. Chests, levers, doors and lifts were already read from the running game. Four things were not right, all fixed:
+
+- **Doors not looked at yet counted as open.** They are only asked for within 80 metres and in the same half. Now a door is gone, there, or unseen. What is itself an object that can still be used counts as closed, however far away.
+  Over the rest the list says "way may be closed: Gate", the way starts, and "Way closed: Gate" is said when it turns out so.
+- **The balcony with 28 objects was missing.** The floor of the lift's shaft there is 64 cm below the balcony, and the lift was joined to that floor. Lift ends must now be level with the platform.
+- **The way over the broken bridge was missing:** an invisible wall in front of it is in the files twice, and the copy counted as fixed. Copies of switchable pieces are dropped now.
+  The bridge counts as closed while the game still offers to repair it, or while the ray meets the wall.
+- **The way over the drawbridge was missing,** three chests and a soul spire, because the files have it raised. Its lowered place comes from the last key of its own animation; the raised bridge and an invisible wall close it.
+
+The places of lifts, the names of places and the dangers are the same for everyone: they are part of the level.
+
+Invented saves on the real map, from nothing opened to everything opened, with a walk in each: 128 of 148 arrived, 17 stopped at a door that was closed and was named. Two were limits of the simulation (no rides, a start inside a rockslide).
+One showed a fault: the sound cut the corner of a closed half of a door. Fixed.
+Level: tests and simulation. Not tried in the game: both bridges, the balcony, and whether the ray meets the invisible walls.
 
 ## Not known until another run in the game
 

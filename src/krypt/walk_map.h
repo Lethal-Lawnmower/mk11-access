@@ -54,7 +54,7 @@ public:
 
     const std::vector<Barrier>& barriers() const { return barriers_; }
     // What each place costs now. Set from the state of the barriers.
-    enum class Pass : uint8_t { Free, Costly, Blocked };
+    enum class Pass : uint8_t { Free, Costly, Unsure, Blocked };  // Unsure: a door nobody has looked at yet
     struct Field {
         static constexpr float kFar = std::numeric_limits<float>::infinity();
         std::vector<float> length;   // way from the start, in cm; kFar where there is none

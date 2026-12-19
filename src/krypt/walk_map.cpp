@@ -294,7 +294,8 @@ int WalkMap::nearest(Spot at, float flat, float up, const Field* among) const {
 }
 
 void WalkMap::add_lift(Spot upper, Spot lower) {
-    const int a = nearest(upper, 600, 200), b = nearest(lower, 600, 200);
+    // Level with the platform: the floor of the shaft beside it can be a step too deep.
+    const int a = nearest(upper, 700, 40), b = nearest(lower, 700, 40);
     if (a != kNone && b != kNone) lifts_.push_back({a, b});
 }
 
@@ -340,7 +341,7 @@ WalkMap::Field WalkMap::field(const std::vector<int>& starts, const std::vector<
         neighbours(place, [&](int n, float step) {
             const Pass p = n < static_cast<int>(pass.size()) ? pass[n] : Pass::Free;
             if (p == Pass::Blocked && through == Field::kFar) return;
-            offer(place, n, length + step * (1 + kNearWall[places_[n].room]) + (p == Pass::Blocked ? through : p == Pass::Costly ? 60 : 0));
+            offer(place, n, length + step * (1 + kNearWall[places_[n].room]) + (p == Pass::Blocked ? through : p == Pass::Unsure ? 100 : p == Pass::Costly ? 60 : 0));
         });
         for (size_t i = 0; i < lifts_.size(); ++i) {
             const Link& l = lifts_[i];
