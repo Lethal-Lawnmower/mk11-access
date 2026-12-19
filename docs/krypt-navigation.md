@@ -85,7 +85,7 @@ A few minutes in the courtyard. From the log:
 
 - The goal was the palace lift, twice. The list said "the lift is down", the way led to the empty place, and "Arrived" was said there. That did not tell the player that the lift cannot be used from above.
   Now: "not here, it is down and cannot be called", last in the list, and choosing it explains this instead of starting.
-- Goro's door could not be chosen ("no way found"), because its middle is nearly 3.7 metres up, and on the way it was only called "Door". Both fixed.
+- Goro's door could not be chosen ("no way found"), because its middle is nearly 3.7 metres up. Fixed; as an obstacle it now has its name too. In this save the first closed thing on the way there is another one, the doors at (15, -2913), so "way closed: Door" is right.
 - Level: tests and a replay with the doors of this log. Not yet tried in the game.
 
 ## Not known until another run in the game
