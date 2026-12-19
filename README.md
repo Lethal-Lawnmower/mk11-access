@@ -36,4 +36,5 @@ This project is not connected to the makers of the game.
 ## Licence
 
 [GNU General Public License, version 3](LICENSE), with a [permission to combine the mod with the game and with Steam Audio](LICENSE-EXCEPTION.md).
+The Krypt sounds by Amethyst are used with permission and are not under the GPL: [notice](third_party/krypt-sounds/NOTICE.txt).
 Third-party parts keep their own licences: [third_party/PROVENANCE.md](third_party/PROVENANCE.md).

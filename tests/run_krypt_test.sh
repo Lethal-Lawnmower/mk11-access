@@ -12,6 +12,7 @@ unset DISPLAY WAYLAND_DISPLAY
 mkdir -p "$run/Binaries/Retail"; ln -s "$2/../../Asset" "$run/Asset"
 cd "$run/Binaries/Retail"
 cp "$2/oo2core_5_win64.dll" "$here/third_party/steamaudio/bin/phonon.dll" "$build/spatial_test.exe" "$build/krypt_live_test.exe" .
+[ -z "${SOUNDS:-}" ] || cp -r "$SOUNDS" sounds  # optional: a folder of .wav files
 wine wineboot -i >/dev/null 2>&1
 failed=0
 wine ./spatial_test.exe . || failed=1

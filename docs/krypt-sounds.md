@@ -1,7 +1,8 @@
-# Krypt sounds: files that replace the computed ones
+# Krypt sounds
 
-Replacement sounds might be coming in the future.
-Put a file with one of these names into `MK11Access/sounds/`. It is used from the next start of the game. Missing ones stay computed.
+Most are provided by Amethyst and used with permission, see [the notice](../third_party/krypt-sounds/NOTICE.txt). Soul spires, services and dangers are computed by the mod.
+
+Put a file with one of these names into `MK11Access/sounds/`. It is used from the next start of the game. Missing ones are computed.
 
 | File | Heard | Notes |
 |---|---|---|

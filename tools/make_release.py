@@ -13,7 +13,6 @@ prism = texts = root / 'third_party/prism'
 version = sys.argv[1]
 out = root / 'dist' / version
 if 'NvdaCtlr'.encode('utf-16le') not in (prism / 'bin/prism.dll').read_bytes(): sys.exit('bin/prism.dll does not know NVDA: take the one from the workflow')
-out.mkdir(parents=True)
 
 mod = {
     'dinput8.dll': root / 'build/dinput8.dll',
@@ -30,6 +29,12 @@ mod = {
 }
 for path in sorted((texts / 'LICENSES').rglob('*')):
     if path.is_file(): mod[f'MK11Access/licenses/Prism-parts/{path.relative_to(texts / "LICENSES")}'] = path
+sounds = sorted((root / 'third_party/krypt-sounds').glob('*.wav'))  # optional, see docs/krypt-sounds.md
+if sounds:
+    notice = root / 'third_party/krypt-sounds/NOTICE.txt'
+    if not notice.exists(): sys.exit('third_party/krypt-sounds has no NOTICE.txt: whose sounds, and by what permission?')
+    mod |= {f'MK11Access/sounds/{path.name}': path for path in sounds} | {'MK11Access/licenses/Sounds-NOTICE.txt': notice}
+out.mkdir(parents=True)
 bridge = {
     'MK11Access/prism_orca_bridge.dll': prism / 'bin/prism_orca_bridge.dll',
     'MK11Access/wine/prism_orca_bridge.dll.so': prism / 'wine/prism_orca_bridge.dll.so',

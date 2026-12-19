@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Installs or removes the mod. Only adds files; never changes a game file.
   install_linux.py GAME_DIR [--build build] | install_linux.py GAME_DIR --uninstall
+--sounds DIR takes the Krypt sounds from another folder, see docs/krypt-sounds.md.
 GAME_DIR is the folder that holds MK11.exe (Binaries/Retail)."""
 import argparse, hashlib, json, pathlib, shutil, struct, sys
 
@@ -22,6 +23,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('game', type=pathlib.Path)
 parser.add_argument('--build', type=pathlib.Path, default=root / 'build')
 parser.add_argument('--uninstall', action='store_true')
+parser.add_argument('--sounds', type=pathlib.Path, default=root / 'third_party/krypt-sounds')
 options = parser.parse_args()
 game, mod = options.game, options.game / 'MK11Access'
 manifest = mod / 'installed.json'
@@ -35,7 +37,7 @@ if options.uninstall:
         elif path.exists(): print('kept, changed since install:', name)
     manifest.unlink()
     (mod / 'krypt.map').unlink(missing_ok=True)  # made by the mod from the game's files
-    for folder in (mod / 'wine', mod / 'licenses', mod):  # settings and logs are the player's and stay
+    for folder in (mod / 'wine', mod / 'licenses', mod / 'sounds', mod):  # settings and logs are the player's and stay
         try: folder.rmdir()
         except OSError: print('kept, not empty:', folder.name)
     sys.exit(print('Removed. Clear the Steam launch option too.'))
@@ -57,6 +59,8 @@ files = {
     'MK11Access/licenses/SteamAudio-THIRDPARTY.txt': root / 'third_party/steamaudio/THIRDPARTY.md',
     'MK11Access/licenses/MinHook-LICENSE.txt': root / 'third_party/minhook/LICENSE.txt',
 }
+files['MK11Access/licenses/Sounds-NOTICE.txt'] = root / 'third_party/krypt-sounds/NOTICE.txt'
+files |= {f'MK11Access/sounds/{path.name}': path for path in sorted(options.sounds.glob('*.wav'))}
 for name in files:
     target = game / name
     if target.exists() and old.get(name) != digest(target): sys.exit(f'{name} exists and is not ours; stopping.')
@@ -69,4 +73,4 @@ for name, source in files.items():
     fresh.replace(target)  # safe while the game runs
     done[name] = digest(target)
 manifest.write_text(json.dumps(done, indent=1))
-print('Installed', len(done), 'files.')
+print('Installed', len(files), 'files.')

@@ -1,0 +1,14 @@
+Krypt sounds provided by Amethyst, used with permission.
+
+They come from Amethyst's accessibility mod for Final Fantasy VII Rebirth. They are not under this mod's GPL licence.
+The permission is for this mod; for any other use ask Amethyst (https://accessibilitymods.com).
+
+Changed for this mod: silence cut off, loudness matched.
+  way-ahead    beacon, played twice
+  way-side     beacon
+  way-behind   beacon, at half speed
+  arrived      in-control, shortened
+  chest        chest
+  door         door
+  breakable    breakable, shortened
+  key-object   interact
