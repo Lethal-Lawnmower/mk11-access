@@ -269,6 +269,17 @@ int main() {
         for (int i = 0; i < 3000 && s.last().find(L"in the way") == std::wstring::npos; ++i) s.walk(1);
         check(s.last().rfind(L"Door in the way, ", 0) == 0 && s.last().find(L", opens with the first gong") != std::wstring::npos && s.live.feet.y < 400, "and the way leads there");
     }
+    {  // looking up the neighbours beforehand changes no way
+        Body floor, wall, step;
+        box(floor, 0, 0, -20, 2000, 2000, 0), box(wall, 900, 0, 0, 920, 1500, 300), box(step, 1300, 900, 0, 1800, 1400, 30);
+        WalkMap walk;
+        walk.add_layer(WalkMap::Surface, {floor, wall, step});
+        const int from = walk.nearest({100, 100, 0}, 50, 50);
+        const auto before = walk.field({from}, {}, WalkMap::Field::kFar);
+        walk.prepare();
+        check(before.length == walk.field({from}, {}, WalkMap::Field::kFar).length, "the same ways after prepare()");
+        check(before.at(walk.nearest({1800, 100, 0}, 50, 50)) > 3000, "around the wall");
+    }
     {  // a narrow seam in the floor is no gap, a wide one is
         for (const float seam : {10.0f, 40.0f, 100.0f}) {
             Body one, two;

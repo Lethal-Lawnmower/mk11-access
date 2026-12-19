@@ -757,7 +757,10 @@ uint16_t cross_of(uintptr_t pad, const PadInput& input, bool direct) {
 uint32_t pad_buttons(uintptr_t pad, uint32_t code, bool direct) {
     Sticks sticks = {};
     if (!read_bytes(pad + kPadSticks, &sticks, sizeof sticks)) return code;
+    const uint32_t asked = GetTickCount();
     std::lock_guard lock(g_mutex);
+    static int slow = 0;  // the game stands still meanwhile
+    if (const uint32_t waited = GetTickCount() - asked; waited > 5 && ++slow <= 50) log_write("pad: the game waited %u ms for the mod", static_cast<unsigned>(waited));
     const int index = pad_slot(pad);
     PadInput input = pad_from_game(code, sticks);
     uint8_t raw = 0;  // the game leaves this one out for DirectInput pads

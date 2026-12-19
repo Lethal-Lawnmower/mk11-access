@@ -131,6 +131,24 @@ Now the format is checked too, and a map that cannot be read is made again. `tes
 
 Seen twice in the crash log: closing the game while in the Krypt ends in a fault in ntdll (reading 3f0), called from the game, with no part of the mod in the trace, after the game had closed its screens. Whether it also happens without the mod is not known.
 
+## Seventh run (2026-12-19, DirectX 12)
+
+Worked in the game: the map was made again by itself (3.9 s); courtyard, weak wall, first gong ("Arrived", its doors opened), forge, mountain pass, shrine, second gong ("Arrived", its doors opened). "Way closed: Weak wall" was said before and "Weak wall in the way" at the wall.
+
+The player noticed some lag. What was measured:
+
+| What | Cost |
+|---|---|
+| Reading in the game's own update | 0.13 ms a picture, at most 2.9 ms |
+| The mod's clock, under the lock that the game's controller reading waits for (replay on the PC) | 0.01 ms, at most 1.1 ms |
+| Pictures in the log, one sample every 3 s | all 16 to 17 ms apart, so 60 a second; short stutters between the samples would not show |
+| Searching the map for the list or a way, on a thread of its own | 220 to 290 ms: the wait after holding L1 and before the first beacon |
+
+Changed: the search looks up neighbours beforehand (`WalkMap::prepare`), sorts by steps of one cell in place of a heap, and `nearest` looks from the inside out. The lengths are identical to the old search on the real map. List: 220 to 130 ms in the replay; ways about 250 to 150 ms.
+The log now has, every half minute, the number of late pictures (over 40 ms) and the longest wait, and a line whenever the game waited more than 5 ms for the mod. A stutter can be assigned with that.
+
+The fault when the game is closed in the Krypt came a third time, at the same place.
+
 ## Not known until another run in the game
 
 The log has lines starting with "Krypt:" for each of these.

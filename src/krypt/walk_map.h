@@ -2,10 +2,10 @@
 // Where the Krypt player can stand, which places are connected, and the way from one to another.
 // No Windows and no game in here. Units: centimetres, as the game's coordinates.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <iosfwd>
 #include <limits>
-#include <queue>
 #include <string>
 #include <vector>
 
@@ -50,6 +50,8 @@ public:
     // The layer a position belongs to: everything of the lair lies below everything of the surface.
     static Layer layer_at(float z) { return z < -2650 ? Lair : Surface; }
     // Nearest place within the given distances, or kNone. With `among`, only places the field reaches.
+    // Once the map is complete: looks up all neighbours, which makes every search several times faster.
+    void prepare();
     struct Field;
     int nearest(Spot at, float flat, float up, const Field* among = nullptr) const;
 
@@ -78,7 +80,15 @@ public:
     bool save(std::ostream& out) const;
     bool load(std::istream& in);
 private:
-    using Queue = std::priority_queue<std::pair<float, int>, std::vector<std::pair<float, int>>, std::greater<>>;
+    // Places by their way, in steps of one cell. No step is shorter than that, so the order inside a step does not matter.
+    struct Queue {
+        std::vector<std::vector<std::pair<float, int>>> steps;
+        void push(float length, int place) {
+            const size_t at = static_cast<size_t>(length / kCell);
+            if (at >= steps.size()) steps.resize(at + 256);
+            steps[at].push_back({length, place});
+        }
+    };
     void spread(Field& field, Queue& open, const std::vector<uint8_t>& fixed, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts, bool towards) const;
     struct LayerGrid { int first = 0, count = 0, x0 = 0, y0 = 0, width = 0, height = 0; std::vector<int32_t> column; };  // column: first place of each cell, one more at the end
     struct Link { int from, to; };
@@ -86,6 +96,7 @@ private:
     template <typename Visit> void neighbours(int place, Visit visit) const;  // visit(place, length)
     int step_to(int place, int dx, int dy) const;
     std::vector<Place> places_;
+    std::vector<std::array<int32_t, 8>> around_;  // the neighbours of each place, sides first; made by prepare()
     LayerGrid layers_[kLayers];
     std::vector<Barrier> barriers_;
     std::vector<Link> lifts_;

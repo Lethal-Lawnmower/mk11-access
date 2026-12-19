@@ -6,7 +6,6 @@
 #include <cmath>
 #include <istream>
 #include <ostream>
-#include <queue>
 #include <thread>
 #include <unordered_map>
 
@@ -139,6 +138,7 @@ void find_probe(const Body& body, const WallIndex& walls, const std::vector<Walk
 }  // namespace
 
 void WalkMap::add_layer(Layer which, const std::vector<Body>& bodies) {
+    around_.clear();
     Cells cells;
     float low[2] = {1e9f, 1e9f}, high[2] = {-1e9f, -1e9f};
     for (const Body& b : bodies)
@@ -275,6 +275,10 @@ int WalkMap::step_to(int place, int dx, int dy) const {
 }
 
 template <typename Visit> void WalkMap::neighbours(int place, Visit visit) const {
+    if (!around_.empty()) {
+        for (int i = 0; i < 8; ++i) if (const int n = around_[place][i]; n != kNone) visit(n, i < 4 ? kCell : kCell * 1.41421356f);
+        return;
+    }
     static constexpr int kSides[4][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
     int side[4];
     for (int i = 0; i < 4; ++i) if ((side[i] = step_to(place, kSides[i][0], kSides[i][1])) != kNone) visit(side[i], kCell);
@@ -287,22 +291,41 @@ template <typename Visit> void WalkMap::neighbours(int place, Visit visit) const
     }
 }
 
+void WalkMap::prepare() {
+    around_.clear();
+    std::vector<std::array<int32_t, 8>> around(places_.size());
+    for (int i = 0; i < size(); ++i) {
+        around[i].fill(kNone);
+        int side = 0, corner = 4;
+        neighbours(i, [&](int n, float length) { around[i][length > kCell ? corner++ : side++] = n; });
+    }
+    around_ = std::move(around);
+}
+
 int WalkMap::nearest(Spot at, float flat, float up, const Field* among) const {
     const LayerGrid& g = layers_[layer_at(at.z)];
     if (!g.count) return kNone;
     const int x = std::floor(at.x / kCell) - g.x0, y = std::floor(at.y / kCell) - g.y0, reach = std::ceil(flat / kCell);
     int best = kNone;
     float shortest = 1e9f;
-    for (int cy = std::max(0, y - reach); cy <= std::min(g.height - 1, y + reach); ++cy)
-        for (int cx = std::max(0, x - reach); cx <= std::min(g.width - 1, x + reach); ++cx) {
-            const size_t c = size_t(cy) * g.width + cx;
-            for (int n = g.column[c]; n < g.column[c + 1]; ++n) {
-                if (among && among->at(n) == Field::kFar) continue;
-                const Spot s = spot(n);
-                const float far = std::hypot(s.x - at.x, s.y - at.y), high = std::fabs(s.z - at.z);
-                if (far <= flat && high <= up && far + high < shortest) shortest = far + high, best = n;
-            }
+    const auto look = [&](int cx, int cy) {
+        if (cx < 0 || cy < 0 || cx >= g.width || cy >= g.height) return;
+        const size_t c = size_t(cy) * g.width + cx;
+        for (int n = g.column[c]; n < g.column[c + 1]; ++n) {
+            if (among && among->at(n) == Field::kFar) continue;
+            const Spot s = spot(n);
+            const float far = std::hypot(s.x - at.x, s.y - at.y), high = std::fabs(s.z - at.z);
+            if (far <= flat && high <= up && far + high < shortest) shortest = far + high, best = n;
         }
+    };
+    // In squares around the spot, until no farther one can be nearer.
+    for (int ring = 0; ring <= reach && (ring - 1) * kCell < shortest; ++ring) {
+        for (int i = -ring; i <= ring; ++i) {
+            look(x + i, y - ring);
+            if (ring) look(x + i, y + ring);
+        }
+        for (int i = -ring + 1; i < ring; ++i) look(x - ring, y + i), look(x + ring, y + i);
+    }
     return best;
 }
 
@@ -313,6 +336,7 @@ void WalkMap::add_lift(Spot upper, Spot lower) {
 }
 
 void WalkMap::keep_connected(int with) {
+    around_.clear();
     const Field all = field({with}, {}, 0);
     std::vector<int32_t> now(places_.size(), kNone);
     std::vector<Place> kept;
@@ -341,7 +365,7 @@ WalkMap::Field WalkMap::field(const std::vector<int>& starts, const std::vector<
     out.length.assign(places_.size(), Field::kFar);
     out.next.assign(places_.size(), kNone);
     Queue open;
-    for (int s : starts) if (s >= 0 && s < size()) out.length[s] = 0, open.push({0.0f, s});
+    for (int s : starts) if (s >= 0 && s < size()) out.length[s] = 0, open.push(0, s);
     spread(out, open, {}, pass, through, lifts, towards);
     return out;
 }
@@ -351,27 +375,27 @@ void WalkMap::extend(Field& field, const std::vector<int32_t>& opened, const std
     for (size_t i = 0; i < fixed.size(); ++i) fixed[i] = field.length[i] != Field::kFar;
     // From the reached places around them it goes on into the opened ones.
     Queue open;
-    for (const int32_t p : opened) neighbours(p, [&](int n, float) { if (fixed[n]) open.push({field.length[n], n}); });
+    for (const int32_t p : opened) neighbours(p, [&](int n, float) { if (fixed[n]) open.push(field.length[n], n); });
     spread(field, open, fixed, pass, through, lifts, false);
 }
 
 void WalkMap::spread(Field& out, Queue& open, const std::vector<uint8_t>& fixed, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts, bool towards) const {
     const auto offer = [&](int from, int n, float length) {
-        if (length < out.length[n] && (fixed.empty() || !fixed[n])) out.length[n] = length, out.next[n] = from, open.push({length, n});
+        if (length < out.length[n] && (fixed.empty() || !fixed[n])) out.length[n] = length, out.next[n] = from, open.push(length, n);
     };
     static constexpr float kNearWall[5] = {1.0f, 0.6f, 0.3f, 0.1f, 0};  // longer by this part, close to a wall
-    while (!open.empty()) {
-        const auto [length, place] = open.top();
-        open.pop();
+    for (size_t step = 0; step < open.steps.size(); ++step) for (size_t i = 0; i < open.steps[step].size(); ++i) {
+        const auto [length, place] = open.steps[step][i];
         if (length > out.length[place]) continue;
         neighbours(place, [&](int n, float step) {
+            if (length + step >= out.length[n]) return;  // most are done already
             const Pass p = n < static_cast<int>(pass.size()) ? pass[n] : Pass::Free;
             if (p == Pass::Shut || (p == Pass::Blocked && through == Field::kFar)) return;
             offer(place, n, length + step * (1 + kNearWall[places_[n].room]) + (p == Pass::Blocked ? through : p == Pass::Unsure ? 100 : p == Pass::Costly ? 60 : 0));
         });
-        for (size_t i = 0; i < lifts_.size(); ++i) {
-            const Link& l = lifts_[i];
-            const LiftAt at = i < lifts.size() ? lifts[i] : LiftAt::Unknown;
+        for (size_t k = 0; k < lifts_.size(); ++k) {
+            const Link& l = lifts_[k];
+            const LiftAt at = k < lifts.size() ? lifts[k] : LiftAt::Unknown;
             const bool down = at != LiftAt::Lower, up = at != LiftAt::Upper;  // rides that can be had now
             if (l.from == place && (towards ? up : down)) offer(place, l.to, length + kLiftCost);
             if (l.to == place && (towards ? down : up)) offer(place, l.from, length + kLiftCost);
@@ -461,7 +485,7 @@ bool WalkMap::load(std::istream& in) {
         for (const Link& l : lifts_) if (l.from < 0 || l.from >= size() || l.to < 0 || l.to >= size()) return false;
         return true;
     };
-    if (read()) return true;
+    if (read()) { prepare(); return true; }
     *this = {};
     return false;
 }

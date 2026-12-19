@@ -52,7 +52,9 @@ void worker() {
             work = std::move(g_work.front());
             g_work.pop_front();
         }
+        const uint32_t begin = GetTickCount();
         try { work(); } catch (const std::exception& error) { log_write("Krypt: %s", error.what()); }
+        if (const uint32_t took = GetTickCount() - begin; took > 100) log_write("Krypt: slow work took %u ms", static_cast<unsigned>(took));
     }
 }
 
@@ -358,12 +360,18 @@ void player_updated(uintptr_t player, bool ray_checked) {
     QueryPerformanceFrequency(&second);
     // The cost for the game, every half minute.
     static int64_t most = 0, sum = 0, count = 0;
+    // And how evenly the pictures come, whoever is to blame. Longer than a second is a menu or a pause.
+    static int64_t before = 0, longest = 0, late = 0;
+    const int64_t gap = before ? (begin.QuadPart - before) * 1000 / second.QuadPart : 0;
+    before = begin.QuadPart;
+    if (gap > 40 && gap < 1000) ++late, longest = std::max(longest, gap);
     static uint32_t logged = GetTickCount();
     const int64_t took = (end.QuadPart - begin.QuadPart) * 1'000'000 / second.QuadPart;
     most = std::max(most, took), sum += took, ++count;
     if (const uint32_t now = GetTickCount(); now - logged > 30000) {
-        log_write("Krypt: reading takes %lld microseconds a picture, at most %lld", static_cast<long long>(sum / count), static_cast<long long>(most));
-        most = sum = count = 0;
+        log_write("Krypt: reading takes %lld microseconds a picture, at most %lld; %lld pictures, %lld late, the longest wait %lld ms", static_cast<long long>(sum / count), static_cast<long long>(most),
+                  static_cast<long long>(count), static_cast<long long>(late), static_cast<long long>(longest));
+        most = sum = count = late = longest = 0;
         logged = now;
     }
 }
