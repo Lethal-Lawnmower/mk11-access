@@ -3,6 +3,7 @@
 // are in docs/engine-findings.md. The program must be one of the two known builds (build.h)
 // and each site's first bytes must match; otherwise nothing is hooked.
 #include "hooks.h"
+#include "version.h"
 
 #include <windows.h>
 #include <xinput.h>
@@ -887,6 +888,7 @@ bool known_build() {
     uint32_t header = 0, time = 0, size = 0;
     if (!read_bytes(base + 0x3C, &header, 4) || !read_bytes(base + header + 8, &time, 4) || !read_bytes(base + header + 0x50, &size, 4)) return false;
     for (const Build& known : kBuilds) if (time == known.link_time && size == known.image_size) g_build = &known;
+    log_write("MK11 Access %s", MKA_VERSION);
     log_write("game: link time %08x, size %08x, %s", (unsigned)time, (unsigned)size, g_build ? g_build->name : "not known");
     return g_build;
 }

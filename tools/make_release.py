@@ -34,6 +34,8 @@ if sounds:
     notice = root / 'third_party/krypt-sounds/NOTICE.txt'
     if not notice.exists(): sys.exit('third_party/krypt-sounds has no NOTICE.txt: whose sounds, and by what permission?')
     mod |= {f'MK11Access/sounds/{path.name}': path for path in sounds} | {'MK11Access/licenses/Sounds-NOTICE.txt': notice}
+if f'"{version}"' not in (root / 'src/version.h').read_text(): sys.exit('src/version.h names another version')
+if version.encode() not in (root / 'build/dinput8.dll').read_bytes(): sys.exit('build/dinput8.dll is not that version: build first')
 out.mkdir(parents=True)
 bridge = {
     'MK11Access/prism_orca_bridge.dll': prism / 'bin/prism_orca_bridge.dll',
