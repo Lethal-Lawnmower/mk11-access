@@ -1,0 +1,82 @@
+# Krypt navigation and 3D sound
+
+Built 2026-12-19. First run in the game the same day, see "First run".
+
+## For the player
+
+| Button | Does |
+|---|---|
+| Hold L1 | opens the list at the nearest item, or at the goal while navigating |
+| D-pad up, down | category |
+| D-pad left, right | item in the category, nearest first |
+| Left stick click, with L1 held or up to 5 seconds after | starts the way there; on the current goal: stops |
+| Left stick click otherwise | currencies, as everywhere |
+
+While L1 is held the game does not see L1, the D-pad and the left stick click. Walking goes on.
+A line: "Chest, 23 metres, ahead left, 4 of 31". Metres are on foot. "Way closed: Gate" names the first closed thing on the way. "No way found" items come last.
+
+Categories: chests; soul spires; levers, chains and key objects; doors and walls; bodies; pots and other breakables; forge, shrine and kiosk; lifts; places. Empty ones are skipped.
+Objects of the other half (surface or Goro's Lair) are left out; lifts and places are always there.
+
+Sounds, each with its own volume in the settings, all from the direction where the thing is:
+
+- The way: a repeated sound about 2.5 metres ahead on the route. Two bright notes: ahead. One note: to the side. Low: behind. Faster near the goal, slightly higher or lower when the way goes up or down.
+- Around the player, within 12 metres, the six nearest: chests, spires, key objects, doors, services, dangers. Pots and bodies are off at first. Walls muffle them.
+
+Speech on the way: start, arrival, "... in the way", "Lift here, push the lever in its middle to go down", "Blocked, looking for another way".
+
+## How it works
+
+| File in `src/krypt/` | Does |
+|---|---|
+| `package`, `havok_tag`, `scene` | read the game's packages and put all collision shapes in place |
+| `walk_map` | where the player can stand, barriers, ways |
+| `krypt_map`, `map_file` | the whole map; made once from the installed game, kept as `MK11Access/krypt.map` (68 MB). Made again when a package changes |
+| `kinds` | the mod's own words for objects and places |
+| `navigator`, `noises`, `list_pad` | list, route, sounds, buttons. No Windows, no game |
+| `spatial_sound` | Steam Audio |
+| `krypt` | reads the running game and joins the parts |
+
+- The map is made in the background at the first start of the game, and loaded on entering the Krypt.
+- Reading happens after the game's own update of the Krypt player (hook site KryptPlayer), 48 objects for each picture.
+- Doors: each of the 103 doors, gates and walls has a short line in the map that crosses it and nothing else. The mod asks the game's own ray function (site KryptRay, called, not hooked) whether it is still there, three doors for each picture, within 80 metres. A change makes a new route.
+- The route is worked out from the goal to everywhere, so leaving the way needs no new one.
+- Steam Audio (phonon.dll) only runs in the Krypt. Ears: the character's head, turned as the camera, because the stick follows the camera. The game's own sound is not touched.
+
+## Checked
+
+- The C++ reader gives the same bodies, triangles and coordinates as the Python tools.
+- Map made under Proton in 2.6 s, loaded in 0.02 s. The sound walls (1.6 million triangles) take about 3.5 s more, meanwhile nothing is muffled.
+- 400 simulated walks on the real map from random places, all doors open: 396 arrived. Two had no way to the rockslide (its reach was raised since, walks not repeated). Two got stuck, one of them beside a lift, where the simulation is crude.
+- `tests/krypt_test.cpp` (invented level), `tests/run_krypt_test.sh` (3D sound; live part against a stand-in for the game's memory).
+- Both hook sites match in both programs.
+
+## First run in the game (2026-12-19, DirectX 12, DirectInput pad)
+
+A few minutes in the courtyard. From the log:
+
+- List, categories, items, start and stop work. First goal, a chest 8 metres away: "Arrived, Chest, ahead left", then the game's own price prompt. After opening, the list had 244 chests instead of 245.
+- 970 of 970 objects read; the walk and the prompts fit the map. Reading costs 0.13 to 0.16 ms a picture, at most 0.36.
+- The rays see doors: 32 were found closed. No door was opened in this run, so "gone" is not proven.
+- The game's camera and the character's turn are read (206, 90, 359 degrees while walking).
+- State 2: all spear and hammer chests, the amulet wheels, the Raiden statue and the hanging light. So it fits "something else has to be done first". Not spoken yet.
+- **Fault:** the second goal, a lever 12 metres away, was never reached. It is behind the gate of the vault; the mod took a place 3 metres away, on this side of the wall, for good enough. Now a place counts only if it is about as near as the nearest place of all. Replayed with the doors of the log: "Lever, 12 metres, ahead right, way closed: Gate". Installed, not yet tried.
+
+## Not known until another run in the game
+
+The log has lines starting with "Krypt:" for each of these.
+
+1. Objects in Goro's Lair and the pit.
+2. Whether hidden blindfold objects count as hidden. The list should not give them away. None was named in the first run; the next log counts them ("for the blindfold").
+3. Whether an opened door is noticed, and lifts.
+4. Danger sounds and muffling, by ear.
+5. The player's height and step, which the map assumes.
+6. The meaning of chest kinds 04, 05, 06 (spear, hammer, blindfold), inferred from names.
+7. Moving dangers: the sound marks where they hang, not when it is safe.
+8. The Kollector is a place, not a live object: the mod does not know whether he is there.
+
+## Failed on the way
+
+- Adding the surface before the lair made every surface place count as lair. Fixed.
+- Keeping places on rocks and roofs made the start of a route land on them. The map now holds only what is connected.
+- Preparing the sound walls on the same thread as the list kept the list silent for seconds. Found by the test.

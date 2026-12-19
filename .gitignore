@@ -1,0 +1,25 @@
+private/
+build*/
+__pycache__/
+*.dmp
+*.log
+dist/
+third_party/prism/bin/
+third_party/prism/wine/
+third_party/steamaudio/bin/
+# Local working notes with machine paths
+CLAUDE.md
+HANDOFF.md
+.claude/
+# Never game material or ready-built files
+*.xxx
+*.mko
+*.swf
+*.gfx
+*.psf
+*.map
+*.npz
+*.exe
+*.dll
+*.so
+*.wav

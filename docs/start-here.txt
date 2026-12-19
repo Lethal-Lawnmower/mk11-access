@@ -1,0 +1,38 @@
+MK11 Access: a screen-reader mod for Mortal Kombat 11 (Steam)
+
+DRAFT. Not released. Only parts of it have been tried in the game.
+
+BEFORE YOU START
+How the game's servers treat a modified game is not known. Playing online is at your own risk.
+
+INSTALL
+1. Close the game.
+2. In Steam, open the game's Properties, then Installed Files, then Browse. Open the folder Binaries, then Retail.
+   It is the one that holds MK11.exe and MK11_DX12.exe. The mod works the same way with both (DirectX 11 and 12).
+3. Copy everything inside "Copy into game folder" there. If dinput8.dll already exists, another mod uses it: stop.
+
+WINDOWS
+4. Start NVDA or your usual screen reader, then the game. You should hear "MK11 Access loaded".
+
+LINUX
+4. In the game's Properties, under General, put this line in Launch Options, with your own game folder.
+     sh "GAME FOLDER/Binaries/Retail/MK11Access/mk11-access-proton.sh" %command%
+5. Start Orca, then the game. You should hear "MK11 Access loaded".
+
+KEYS
+On a PlayStation controller Select is Create (Share on a PS4 controller) and Start is Options. Steam Input may be on or off.
+Select in a fight: position, health, meters and time. Hold it, or press it in menus: repeats the last speech.
+In tutorials: right stick up and down go through the text, right stick click reads all of it.
+F3: reads the whole screen.
+Left stick click, or F4, outside fights: your currencies. "Last seen" marks amounts from an earlier screen, which may be old.
+In the Krypt: hold L1 (LB) for the navigation list. D-pad up and down: category. Left and right: item. Left stick click: start or stop the way there.
+Follow the sound: two bright notes are ahead, one note is to the side, a low note is behind. Headphones help.
+Replacement sounds might be coming in the future.
+Hold Select and press Start, or press F2: accessibility settings, in any menu or on the pause menu.
+
+REMOVE
+Delete dinput8.dll and the MK11Access folder from that folder. On Linux, clear the launch option too.
+
+PROBLEMS
+The log is MK11Access/mk11-access.log, and after a crash also mk11-access.crash.txt. Read the log before you share it:
+names of players are left out on purpose, but one could still be in there.
