@@ -100,6 +100,7 @@ int main() {
         for (int i = 0; i < 100; ++i) s.nav.tick(s.live, s.now += 100);
         check(s.played.empty(), "its volume can be turned off");
     }
+    check(obstacle_word("Krypt_Goro_Door_Left") == L"Goro's door" && obstacle_word("Krypt_STI_CY_GoroDoor1_HKX") == L"Goro's door", "Goro's door has its name");
     {  // a lift can only be taken where its platform is
         Scene s;
         s.map->places.push_back({"Forge", 200, 200, -4000 + 128});
@@ -134,6 +135,38 @@ int main() {
         s.live.feet = {100, 100, 0};  // put back above by the game, far from the lift: the platform stays below
         s.nav.tick(s.live, s.now += 15);
         check(forge().find(L"no way found") != std::wstring::npos, "the platform stayed below");
+    }
+    {  // the palace lift, where the game has it, with its platform below
+        Scene s;
+        Body upper, lower;
+        box(upper, 4000, 0, -18, 4700, 500, 2);
+        box(lower, 4000, 0, -4038, 4700, 500, -4018);
+        auto map = std::make_shared<KryptMap>();
+        map->walk.add_layer(WalkMap::Surface, {upper});
+        map->walk.add_layer(WalkMap::Lair, {lower});
+        map->walk.add_lift({4356, 222, 2}, {4356, 222, -4018});
+        s.nav.set_map(map);
+        s.live.feet = {4100, 100, 2};
+        auto things = std::make_shared<std::vector<Thing>>();
+        things->push_back({"lever", kind_of("Krypt_Ground_Lever_Push_01"), {4356, 222, -4012}, true});
+        s.live.things = things;
+        s.nav.tick(s.live, s.now);
+        s.open_list();
+        for (int i = 0; i < 12 && s.last().rfind(L"Lifts: ", 0) != 0; ++i) s.nav.move(ListMove::Down);
+        while (s.last().find(L"Lift in the palace") == std::wstring::npos) s.nav.move(ListMove::Right);
+        check(s.last().find(L"not here, it is down and cannot be called") != std::wstring::npos, "the list says the lift is not here");
+        s.nav.choose(s.now);
+        check(!s.nav.navigating() && s.last().rfind(L"Navigation not started. This lift is not here", 0) == 0, "no way to a lift that is not here");
+        things = std::make_shared<std::vector<Thing>>(*things);
+        (*things)[0].at.z = 8;
+        s.live.things = things;
+        s.nav.list(false, s.now);
+        s.nav.tick(s.live, s.now += 20000);
+        s.open_list();
+        for (int i = 0; i < 12 && s.last().rfind(L"Lifts: ", 0) != 0; ++i) s.nav.move(ListMove::Down);
+        check(s.last().find(L"Lift in the palace") != std::wstring::npos && s.last().find(L"not here") == std::wstring::npos, "up: it can be used");
+        s.nav.choose(s.now);
+        check(s.nav.navigating(), "and navigated to");
     }
     {
         Scene s;

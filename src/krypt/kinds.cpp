@@ -97,6 +97,7 @@ std::wstring obstacle_word(std::string_view thing) {
     const Kind kind = kind_of(thing);
     if (kind.known && kind.category == Category::Doors) return kind.word;
     const std::string name = lower(thing);
+    if (has(name, "goro_door") || has(name, "gorodoor")) return L"Goro's door";
     return has(name, "egg") ? L"Egg sac" : has(name, "gate") || has(name, "grate") || has(name, "bars") ? L"Gate" : has(name, "door") ? L"Door" : has(name, "wall") ? L"Wall" : L"Something";
 }
 

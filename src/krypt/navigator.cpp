@@ -108,8 +108,8 @@ Navigator::Pass Navigator::pass_now(const std::vector<Spot>& bumps) const {
 // is between: then the field does not reach it.
 std::vector<int> Navigator::starts_at(const WalkMap& walk, const Entry& target, const WalkMap::Field* among) {
     const bool wide = target.category != Category::Chests && target.category != Category::Breakables && target.category != Category::Bodies;
-    const float reach = wide ? 600.0f : 350.0f;
-    const int nearest = walk.nearest(target.at, reach, 250), best = walk.nearest(target.at, reach, 250, among);
+    const float reach = wide ? 600.0f : 350.0f, up = target.category == Category::Doors ? 400.0f : 250.0f;  // tall doors are placed by their middle
+    const int nearest = walk.nearest(target.at, reach, up), best = walk.nearest(target.at, reach, up, among);
     if (best == WalkMap::kNone || flat(walk.spot(best), target.at) > flat(walk.spot(nearest), target.at) + 60) return {};
     return {best};
 }
@@ -153,7 +153,7 @@ void Navigator::list(bool held, uint32_t now) {
             for (int i = 0; i < walk.lifts(); ++i)
                 for (const bool upper : {true, false})
                     if (flat(walk.lift_end(i, upper), l.at) < 600 && std::fabs(walk.lift_end(i, upper).z - l.at.z) < 200 && lifts[i] == (upper ? WalkMap::LiftAt::Lower : WalkMap::LiftAt::Upper))
-                        entries.back().note = upper ? L"the lift is down" : L"the lift is up";
+                        entries.back().note = upper ? L"not here, it is down and cannot be called" : L"not here, it is up and cannot be called";
         }
         for (const Mark& m : map->places)
             if (const std::wstring word = place_word(m.name); !word.empty())
@@ -174,7 +174,10 @@ void Navigator::list(bool held, uint32_t now) {
             if (any.length.empty()) any = walk.field({here}, pass, kThrough, lifts);
             if (const auto at = starts_at(walk, e, &any); !at.empty()) e.reach = Reach::Behind, e.obstacle = first_obstacle(*map, any, pass, at[0], true);
         }
-        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.reach != b.reach ? a.reach < b.reach : a.way < b.way; });
+        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+            if (a.note.empty() != b.note.empty()) return a.note.empty();  // what cannot be used from here comes last
+            return a.reach != b.reach ? a.reach < b.reach : a.way < b.way;
+        });
         out->done = true;
     });
 }
@@ -238,6 +241,7 @@ void Navigator::choose(uint32_t now) {
         stop();
         return say_(L"Navigation stopped", true);
     }
+    if (!e.note.empty()) return say_(L"Navigation not started. This lift is " + e.note + L" from this side. It has to be ridden from its other end first.", true);
     if (e.reach == Reach::None) return say_(L"No way found to " + e.word, true);
     route_ = {};
     route_.on = true;
