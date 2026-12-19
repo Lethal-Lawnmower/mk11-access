@@ -2,7 +2,8 @@
 
 A screen-reader mod for **Mortal Kombat 11** on Steam, built on the work for Injustice Access.
 
-**In testing, no download yet.** It runs in the game with DirectX 11 and 12 on Linux (Proton); Windows has not been tried yet. State: [docs/current-state.md](docs/current-state.md).
+**Beta 1 is out:** get it through the [Accessibility Mod Manager](https://github.com/RealAmethyst/AccessibilityModManager) (under Sources, add `lethal-lawnmower`) or from the [releases](https://github.com/Lethal-Lawnmower/mk11-access/releases).
+It runs in the game with DirectX 11 and 12 on Linux (Proton). On Windows, loading and speech with NVDA are checked, but nobody has tried it in the game there yet. State: [docs/current-state.md](docs/current-state.md).
 
 It reads menus, settings, message boxes, fighter select, fights, results, move lists, tutorials and practice through your screen reader,
 with optional sounds for fights, and guides you through the Krypt with a list and 3D sound. How the game's servers treat a modified game is not known.
@@ -12,8 +13,9 @@ with optional sounds for fights, and guides you through the Krypt with a list an
 - [Current state](docs/current-state.md): what is done, checked, open
 - [Engine findings](docs/engine-findings.md): how the game works, addresses
 - [Screens](docs/screens.md): how screens are read
-- [Krypt navigation and 3D sound](docs/krypt-navigation.md), tried once in the game ([sounds](docs/krypt-sounds.md) can be replaced). Research behind it: [map for a pathfinder](docs/krypt-map.md), [what opens what](docs/krypt-unlocks.md), [player and movement](docs/krypt-movement.md), [objects and map](docs/krypt-objects.md), [interface and scripts](docs/krypt-interface.md)
-- [Test plan](docs/test-plan.md) and [player's guide, draft](docs/start-here.txt)
+- [Krypt navigation and 3D sound](docs/krypt-navigation.md), tried in the game ([sounds](docs/krypt-sounds.md) can be replaced). Research behind it: [map for a pathfinder](docs/krypt-map.md), [what opens what](docs/krypt-unlocks.md), [player and movement](docs/krypt-movement.md), [objects and map](docs/krypt-objects.md), [interface and scripts](docs/krypt-interface.md)
+- [Test plan](docs/test-plan.md) and [player's guide](docs/start-here.txt)
+- [Releases and the mod manager](docs/release.md)
 - [Third-party parts](third_party/PROVENANCE.md)
 
 ## Build and test

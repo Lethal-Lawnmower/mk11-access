@@ -1,6 +1,6 @@
 # MK11 Access: current state
 
-2026-12-19. **In testing, no release yet.** The mod runs in the game with DirectX 11 and DirectX 12 under Proton on Linux and speaks through Orca. It has not been run on Windows yet.
+2026-12-19. **Beta 1, version 0.1.0**, on GitHub and in the beta channel of the Accessibility Mod Manager. The mod runs in the game with DirectX 11 and DirectX 12 under Proton on Linux and speaks through Orca. On Windows it loads and speaks through NVDA without the game (`.github/workflows/windows.yml`); nobody has run it in the game there yet.
 
 ## What it has
 
@@ -20,8 +20,8 @@ It is modelled on Injustice 2 Access. Left out because MK11 has no such thing: c
 |---|---|
 | Main menu, graphics settings, the benchmark fight | in the game, DirectX 11 and 12 |
 | Options, Kustomize, towers with fights and results, shop, move list, pause menu, practice, settings menu, fight sounds | in the game, DirectX 12 |
-| Krypt: list, way to a chest, opening it | in the game, DirectX 12, a few minutes. DirectX 11: the same, and a way through a weak wall after breaking it |
-| Krypt: gates, lifts, Goro's Lair, danger sounds | tests and simulation only |
+| Krypt: list, ways to chests, weak wall, both gongs and the doors they open | in the game, DirectX 12. DirectX 11: chests and a weak wall |
+| Krypt: lifts, Goro's Lair, danger sounds | tests and simulation only |
 | Events, seasons, AI battles, histories, replays, locked fighters | tests with made-up screens only |
 | Windows, Xbox controller, keyboard in the game | not tested |
 | How the game's servers treat a modified game | not known |
@@ -43,4 +43,4 @@ the Krypt map, 3D sound and live reading pass against the installed files and a 
 
 1. Lifts and Goro's Lair in the Krypt.
 2. A first run on Windows.
-3. Beta 1, then the Accessibility Mod Manager. On Linux the manager can start only one of the two programs. The package names DirectX 12; whoever chooses DirectX 11 there gets no game. Installed by hand, both work.
+3. What beta testers report. On Linux the manager can start only one of the two programs. The package names DirectX 12; whoever chooses DirectX 11 there gets no game. Installed by hand, both work.
