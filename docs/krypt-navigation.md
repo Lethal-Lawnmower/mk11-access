@@ -73,13 +73,20 @@ A few minutes in the courtyard. From the log:
 - The 400 simulated walks again, now with lifts that stay where they were ridden to: 378 arrived, 20 had no way, 2 got stuck. The simulation drops the player at random places,
   so the player can be above while both usable lifts are below; the cases looked at were of that kind.
 
+## Third run (2026-12-19, DirectX 11)
+
+- Arrived at a chest 13 metres away.
+- A goal behind a weak wall: "way closed: Weak wall", then "Weak wall in the way, ahead". After it was broken the ray saw it as gone, the way went on, and the goal 15 metres away was reached.
+- The four lifts are read: one up, three down, as in the files.
+- The ten objects for the blindfold that are not hidden are two hidden walls and eight pieces of decoration. So the list names two "Hidden wall" without the blindfold.
+
 ## Not known until another run in the game
 
 The log has lines starting with "Krypt:" for each of these.
 
 1. Objects in Goro's Lair and the pit.
 2. Whether hidden blindfold objects count as hidden. The list should not give them away. None was named in the first run; the next log counts them ("for the blindfold").
-3. Whether an opened door is noticed. Whether a lift's lever is read at its new place after a ride ("lift at ... is up").
+3. Whether an opened door or gate is noticed; a broken wall is. Whether a lift's lever is read at its new place after a ride ("lift at ... is up").
 4. Danger sounds and muffling, by ear.
 5. The player's height and step, which the map assumes.
 6. The meaning of chest kinds 04, 05, 06 (spear, hammer, blindfold), inferred from names.
