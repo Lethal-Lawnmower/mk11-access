@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Checks on real Windows, without the game, that the mod loads, that NVDA speaks its greeting and that the 3D sound works.
+# With a version: the same with the published package, laid out as the mod manager does it, and a scan with Microsoft Defender.
+name: Windows
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Released version to check, such as 0.1.0; empty: the source', required: false, default: '' }
+  push:
+    paths: ['.github/workflows/windows.yml', 'src/**', 'tests/**', 'CMakeLists.txt']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Build, and test the reader and the pathfinder
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy g++-mingw-w64-x86-64-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$PWD/tools/mingw-x86_64.cmake" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+          tests/run_tests.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: mod, path: "build/dinput8.dll\nbuild/load_test.exe\nbuild/stop_test.exe\nbuild/spatial_test.exe", if-no-files-found: error }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GAME: 'C:\Program Files (x86)\Steam\steamapps\common\Mortal Kombat 11\Binaries\Retail'
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: mod, path: built }
+      # The same files as in the release; see third_party/PROVENANCE.md.
+      - name: Put the source's build in place
+        if: inputs.version == ''
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:GAME\MK11Access" | Out-Null
+          Copy-Item built\dinput8.dll $env:GAME
+          Invoke-WebRequest 'https://github.com/Lethal-Lawnmower/injustice-access/releases/download/injustice2-v0.1.11/injustice-2-0.1.11-windows.zip' -OutFile prism.zip
+          Expand-Archive prism.zip prism
+          Copy-Item prism\files\Binaries\Retail\InjusticeAccess\prism.dll "$env:GAME\MK11Access"
+          Invoke-WebRequest 'https://github.com/ValveSoftware/steam-audio/releases/download/v4.8.1/steamaudio_4.8.1.zip' -OutFile steamaudio.zip
+          Expand-Archive steamaudio.zip steamaudio
+          Copy-Item (Get-ChildItem steamaudio -Recurse -Filter phonon.dll | Where-Object FullName -match 'windows-x64').FullName "$env:GAME\MK11Access"
+      - name: Install the published packages
+        if: inputs.version != ''
+        shell: pwsh
+        run: |
+          gh release download "v$env:VERSION" -R $env:GITHUB_REPOSITORY -p "mortal-kombat-11-$env:VERSION-windows.zip" -p "MK11Access-$env:VERSION.zip"
+          Expand-Archive "mortal-kombat-11-$env:VERSION-windows.zip" manager
+          Expand-Archive "MK11Access-$env:VERSION.zip" hand
+          New-Item -ItemType Directory -Force $env:GAME | Out-Null
+          Copy-Item manager\files\Binaries\Retail\* $env:GAME -Recurse
+          $hand = "hand\MK11Access-$env:VERSION\Copy into game folder"
+          foreach ($file in (Get-ChildItem $env:GAME -Recurse -File | Where-Object Name -ne 'README.txt')) {
+            $name = $file.FullName.Substring($env:GAME.Length + 1)
+            if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "$hand\$name").Hash) { throw "$name differs between the two packages" }
+          }
+      - name: Files
+        shell: pwsh
+        run: |
+          Get-ChildItem $env:GAME -Recurse -File | Where-Object FullName -notmatch 'licenses' | Select-Object Length, FullName | Format-Table -AutoSize
+          if ((Get-FileHash "$env:GAME\MK11Access\prism.dll").Hash -ne '723e649b43988ccf2a0c2108b39c2682c0d08a5cc5fbf0b2d644f4fafd1ed28b') { throw 'unexpected prism.dll' }
+          if ((Get-FileHash "$env:GAME\MK11Access\phonon.dll").Hash -ne 'ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d') { throw 'unexpected phonon.dll' }
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: |
+          $scanner = Get-ChildItem 'C:\ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe', 'C:\Program Files\Windows Defender\MpCmdRun.exe' -ErrorAction SilentlyContinue | Select-Object -Last 1
+          if (-not $scanner) { Write-Host '::warning::Microsoft Defender is not here; not scanned'; exit 0 }
+          & $scanner.FullName -SignatureUpdate | Select-Object -Last 2
+          & $scanner.FullName -Scan -ScanType 3 -File $env:GAME -DisableRemediation
+          Write-Host "Defender result: $LASTEXITCODE"
+          if ($LASTEXITCODE -eq 2) { exit 1 }
+          exit 0
+      - name: 3D sound
+        shell: pwsh
+        run: |
+          .\built\spatial_test.exe "$env:GAME\MK11Access"
+          exit $LASTEXITCODE
+      # The game is not here, so the greeting and the warning about an unknown game are all there is to say.
+      - name: Without a screen reader
+        shell: pwsh
+        run: |
+          Copy-Item built\load_test.exe, built\stop_test.exe $env:GAME
+          Push-Location $env:GAME; .\load_test.exe; $code = $LASTEXITCODE
+          Get-Content MK11Access\mk11-access.log
+          if ($code -ne 0) { exit 1 }
+      - name: With NVDA
+        shell: pwsh
+        run: |
+          $version = '2026.3.2'
+          Invoke-WebRequest "https://github.com/nvaccess/nvda/releases/download/release-$version/nvda_$version.exe" -OutFile nvda-setup.exe
+          if ((Get-FileHash nvda-setup.exe).Hash -ne 'daf2abfe6f94ba4cb842d39f1a65224a6c6954ad1cb965332d554b70169bd13e') { throw 'unexpected NVDA file' }
+          $setup = Start-Process .\nvda-setup.exe -ArgumentList '--create-portable-silent', "--portable-path=$PWD\nvda", '--minimal' -PassThru
+          if (-not $setup.WaitForExit(180000)) { Write-Host 'NVDA setup is still running' }
+          Start-Process .\nvda\nvda.exe -ArgumentList '--minimal', '--disable-addons', '--log-level=12', "--log-file=$PWD\nvda.log"
+          Start-Sleep 25
+          Push-Location $env:GAME; .\load_test.exe; $code = $LASTEXITCODE
+          $log = Get-Content MK11Access\mk11-access.log; $log
+          .\stop_test.exe; Get-Content MK11Access\stop-test.log
+          Pop-Location
+          Start-Sleep 5
+          $heard = Select-String -Path nvda.log -Pattern 'MK11 Access loaded'
+          Write-Host "NVDA spoke the greeting: $($heard.Count)"
+          if (-not $heard) { Get-Content nvda.log -Tail 60 }
+          if ($code -ne 0 -or -not ($log -match 'using backend NVDA') -or -not $heard) { exit 1 }
