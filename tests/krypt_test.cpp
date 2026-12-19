@@ -85,6 +85,41 @@ int main() {
         for (size_t i = 1; i < gaps.size(); ++i) steady &= gaps[i] <= gaps[i - 1] + 30;
         check(steady, "never slower on the way");
     }
+    {  // a lift can only be taken where its platform is
+        Scene s;
+        s.map->places.push_back({"Forge", 200, 200, -4000 + 128});
+        const auto lever = [&](float z) {
+            auto things = std::make_shared<std::vector<Thing>>(*s.live.things);
+            std::erase_if(*things, [](const Thing& t) { return t.name == "lift lever"; });
+            things->push_back({"lift lever", kind_of("Krypt_Ground_Lever_Push_01"), {1850, 850, z}, true});
+            s.live.things = things;
+            s.nav.tick(s.live, s.now);
+        };
+        const auto forge = [&] {
+            s.nav.list(false, s.now);
+            s.now += 20000;
+            s.open_list();
+            for (int i = 0; i < 12 && s.last().rfind(L"Places: ", 0) != 0; ++i) s.nav.move(ListMove::Down);
+            return s.last();
+        };
+        lever(-3990);
+        check(forge().find(L"no way found") != std::wstring::npos, "platform below: no way down");
+        lever(-2000);
+        check(forge().find(L"no way found") != std::wstring::npos, "on its way: still the old end");
+        lever(10);
+        check(forge().find(L"no way found") == std::wstring::npos, "platform above: the way is open");
+        s.nav.choose(s.now);
+        s.nav.list(false, s.now);
+        for (int i = 0; i < 4000 && (s.said.empty() || s.last().rfind(L"Lift here", 0) != 0); ++i) s.walk(1);
+        check(s.last().find(L"to go down") != std::wstring::npos, "the lift is announced");
+        s.live.feet = {900, 900, -4000};  // ridden; the lever is not read anew
+        s.nav.tick(s.live, s.now += 15);
+        s.now += 1500;
+        check(s.walk() && s.last().rfind(L"Arrived, ", 0) == 0, "on from the lower end");
+        s.live.feet = {100, 100, 0};  // put back above by the game, far from the lift: the platform stays below
+        s.nav.tick(s.live, s.now += 15);
+        check(forge().find(L"no way found") != std::wstring::npos, "the platform stayed below");
+    }
     {
         Scene s;
         check(s.map->walk.barriers().size() == 1 && s.map->walk.barriers()[0].probe, "the door is known and can be asked for");

@@ -104,6 +104,7 @@ private:
     std::vector<uint8_t> closed_;
     size_t next_door_ = 0;
     bool first_round_ = true;
+    int lift_at_[4] = {};
     int findable_[2] = {};                                       // objects for Kenshi's blindfold: hidden, shown
 };
 
@@ -138,7 +139,7 @@ bool LiveReader::read_thing(uintptr_t actor, Thing& out) {
     if (!out.kind.known && unknown_.insert(kind).second) log_write("Krypt: kind \"%s\" is not for the list", kind.c_str());
     const bool hidden = actor_flags & 8 && !(flags & 1u << 19);
     out.usable = !hidden && !opened && usable & 1 && state != 0;
-    if (first_round_ && flags & 4) ++findable_[out.usable];
+    if (first_round_ && flags & 4 && ++findable_[out.usable] && out.usable) log_write("Krypt: for the blindfold, yet shown: %s (%s), state %u, flags %08x %08x", out.name.c_str(), kind.c_str(), (unsigned)state, (unsigned)flags, (unsigned)actor_flags);
     if (state > 1 && out.usable && strange_.insert(out.name).second) log_write("Krypt: %s (%s) is in state %u, flags %08x", out.name.c_str(), kind.c_str(), (unsigned)state, (unsigned)flags);
     return true;
 }
@@ -166,6 +167,14 @@ void LiveReader::read_things(uintptr_t manager) {
         log_write("Krypt: for the blindfold: %d hidden, %d shown", findable_[0], findable_[1]);
         first_round_ = actors.count == 0;
     }
+    for (size_t i = 0; i + 1 < KryptMap::lifts().size(); i += 2)  // evidence: does the lever's place follow its platform?
+        for (const Thing& t : collecting_) {
+            const Spot upper = KryptMap::lifts()[i].at, lower = KryptMap::lifts()[i + 1].at;
+            if (t.kind.word != std::wstring_view(L"Lever") || std::hypot(t.at.x - upper.x, t.at.y - upper.y) > 60) continue;
+            const int where = std::fabs(t.at.z - upper.z) < 120 ? 1 : std::fabs(t.at.z - lower.z) < 120 ? 2 : 3;
+            if (where != lift_at_[i / 2]) log_write("Krypt: lift at %.0f %.0f is %s, lever at %.0f", upper.x, upper.y, where == 1 ? "up" : where == 2 ? "down" : "between", t.at.z);
+            lift_at_[i / 2] = where;
+        }
     auto fresh = std::make_shared<const std::vector<Thing>>(std::move(collecting_));
     collecting_.clear();
     next_thing_ = 0;

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace mka::krypt {
 namespace {
@@ -35,6 +36,8 @@ void Navigator::set_map(std::shared_ptr<const KryptMap> map) {
     leave();
     map_ = std::move(map);
     closed_.assign(map_ ? map_->walk.barriers().size() : 0, 0);
+    lifts_.assign(map_ ? map_->walk.lifts() : 0, WalkMap::LiftAt::Unknown);
+    levers_ = lifts_;
     ++barrier_version_;
 }
 
@@ -52,7 +55,32 @@ void Navigator::leave() {
     sounds_.clear();
     route_ = {};
     live_ = {};
+    layer_ = WalkMap::kNone;
     still_since_ = 0;
+}
+
+// Each lift's lever stands on its platform and moves with it. Who has just ridden knows better still.
+void Navigator::watch_lifts(const Live& before) {
+    using At = WalkMap::LiftAt;
+    const WalkMap& walk = map_->walk;
+    for (int i = 0; i < walk.lifts(); ++i) {
+        const Spot upper = walk.lift_end(i, true), lower = walk.lift_end(i, false);
+        At now = lifts_[i];
+        if (live_.things != before.things) {
+            At lever = At::Unknown;
+            float nearest = 600;  // a lift's end in the map is the floor beside the platform
+            for (const Thing& t : *live_.things) {
+                if (t.kind.word != std::wstring_view(L"Lever") || flat(t.at, upper) > nearest) continue;
+                const At at = std::fabs(t.at.z - upper.z) < 120 ? At::Upper : std::fabs(t.at.z - lower.z) < 120 ? At::Lower : At::Unknown;
+                if (at != At::Unknown) lever = at, nearest = flat(t.at, upper);
+            }
+            if (lever != At::Unknown && lever != levers_[i]) now = levers_[i] = lever;
+        }
+        const bool above = WalkMap::layer_at(live_.feet.z) == WalkMap::Surface;
+        if (live_.free && layer_ != WalkMap::kNone && layer_ != WalkMap::layer_at(live_.feet.z) && flat(live_.feet, above ? upper : lower) < 700) now = above ? At::Upper : At::Lower;
+        if (now != lifts_[i]) lifts_[i] = now, ++barrier_version_;
+    }
+    if (live_.free) layer_ = WalkMap::layer_at(live_.feet.z);
 }
 
 Navigator::Pass Navigator::pass_now(const std::vector<Spot>& bumps) const {
@@ -112,17 +140,26 @@ void Navigator::list(bool held, uint32_t now) {
     if (route_.on) selected_ = route_.target.name, category_ = route_.target.category;
     speak_when_ready_ = true;
     listing_ = std::make_shared<Listing>();
-    later_([out = listing_, map = map_, pass = pass_now({}), things = live_.things, feet = live_.feet] {
+    later_([out = listing_, map = map_, pass = pass_now({}), lifts = lifts_, things = live_.things, feet = live_.feet] {
         const WalkMap& walk = map->walk;
         std::vector<Entry>& entries = out->entries;
-        for (const Thing& t : *things)
-            if (t.usable && t.kind.known && WalkMap::layer_at(t.at.z) == WalkMap::layer_at(feet.z)) entries.push_back({t.name, t.kind.word, t.kind.category, t.at, 0, Reach::None, {}});
-        for (const Lift& l : KryptMap::lifts()) entries.push_back({"lift " + plain(l.word), l.word, Category::Lifts, l.at, 0, Reach::None, {}});
+        for (const Thing& t : *things) {
+            if (!t.usable || !t.kind.known || WalkMap::layer_at(t.at.z) != WalkMap::layer_at(feet.z)) continue;
+            entries.push_back({t.name, t.kind.word, t.kind.category, t.at, 0, Reach::None, {}, {}});
+            for (const Lift& l : KryptMap::lifts()) if (entries.back().word == L"Lever" && flat(t.at, l.at) < 60 && std::fabs(t.at.z - l.at.z) < 120) entries.back().word = L"Lift lever";
+        }
+        for (const Lift& l : KryptMap::lifts()) {
+            entries.push_back({"lift " + plain(l.word), l.word, Category::Lifts, l.at, 0, Reach::None, {}, {}});
+            for (int i = 0; i < walk.lifts(); ++i)
+                for (const bool upper : {true, false})
+                    if (flat(walk.lift_end(i, upper), l.at) < 600 && std::fabs(walk.lift_end(i, upper).z - l.at.z) < 200 && lifts[i] == (upper ? WalkMap::LiftAt::Lower : WalkMap::LiftAt::Upper))
+                        entries.back().note = upper ? L"the lift is down" : L"the lift is up";
+        }
         for (const Mark& m : map->places)
             if (const std::wstring word = place_word(m.name); !word.empty())
-                entries.push_back({"place " + m.name + std::to_string(static_cast<int>(m.x)), word, Category::Places, {m.x, m.y, m.z - 128}, 0, Reach::None, {}});
+                entries.push_back({"place " + m.name + std::to_string(static_cast<int>(m.x)), word, Category::Places, {m.x, m.y, m.z - 128}, 0, Reach::None, {}, {}});
         const int here = walk.nearest(feet, 200, 150);
-        const auto open = here == WalkMap::kNone ? WalkMap::Field{} : walk.field({here}, pass, WalkMap::Field::kFar);
+        const auto open = here == WalkMap::kNone ? WalkMap::Field{} : walk.field({here}, pass, WalkMap::Field::kFar, lifts);
         WalkMap::Field any;
         for (Entry& e : entries) {
             e.way = flat(e.at, feet);
@@ -134,7 +171,7 @@ void Navigator::list(bool held, uint32_t now) {
                 for (size_t i = 1; i < way.size(); ++i) if (const float step = walk.distance(way[i - 1], way[i]); step < 300) e.way += step;  // not the ride in a lift
                 continue;
             }
-            if (any.length.empty()) any = walk.field({here}, pass, kThrough);
+            if (any.length.empty()) any = walk.field({here}, pass, kThrough, lifts);
             if (const auto at = starts_at(walk, e, &any); !at.empty()) e.reach = Reach::Behind, e.obstacle = first_obstacle(*map, any, pass, at[0], true);
         }
         std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.reach != b.reach ? a.reach < b.reach : a.way < b.way; });
@@ -179,6 +216,7 @@ std::wstring Navigator::direction(const Spot& to) const {
 
 std::wstring Navigator::line(const Entry& e) const {
     std::wstring out = e.word + L", " + metres(e.way) + L", " + direction(e.at);
+    if (!e.note.empty()) out += L", " + e.note;
     if (e.reach == Reach::Behind) out += L", way closed: " + e.obstacle;
     if (e.reach == Reach::None) out += L", no way found";
     return out;
@@ -216,16 +254,16 @@ void Navigator::ask_plan(uint32_t now) {
     route_.next = std::make_shared<Plan>();
     route_.barriers = barrier_version_;
     route_.asked = now;
-    later_([out = route_.next, map = map_, pass = pass_now(route_.bumps), target = route_.target, feet = live_.feet]() mutable {
+    later_([out = route_.next, map = map_, pass = pass_now(route_.bumps), lifts = lifts_, target = route_.target, feet = live_.feet]() mutable {
         const WalkMap& walk = map->walk;
         const int here = walk.nearest(feet, 200, 150);
         // From the player first: only a place beside the target that can be reached is a good end.
         for (const float through : {WalkMap::Field::kFar, kThrough}) {
             if (here == WalkMap::kNone) break;
-            const auto reached = walk.field({here}, pass, through);
+            const auto reached = walk.field({here}, pass, through, lifts);
             const auto ends = starts_at(walk, target, &reached);
             if (ends.empty()) continue;
-            out->field = walk.field(ends, pass, through);
+            out->field = walk.field(ends, pass, through, lifts, true);
             out->reach = through == kThrough ? Reach::Behind : Reach::Open;
             break;
         }
@@ -364,7 +402,8 @@ void Navigator::world(uint32_t now) {
 }
 
 void Navigator::tick(const Live& live, uint32_t now) {
-    live_ = live;
+    const Live before = std::exchange(live_, live);
+    if (map_) watch_lifts(before);
     if (listing_ && listing_->done) listing_ready();
     if (map_ && route_.on) {
         follow(now);

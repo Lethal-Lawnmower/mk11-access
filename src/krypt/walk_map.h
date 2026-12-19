@@ -34,6 +34,10 @@ public:
     void add_layer(Layer layer, const std::vector<Body>& bodies);
     // Connects the layers: two spots, one at each end of a lift.
     void add_lift(Spot upper, Spot lower);
+    int lifts() const { return static_cast<int>(lifts_.size()); }
+    Spot lift_end(int lift, bool upper) const { return spot(upper ? lifts_[lift].from : lifts_[lift].to); }
+    // Where a lift's platform is. It can only be entered there: there is no button to call it.
+    enum class LiftAt : uint8_t { Unknown, Upper, Lower };
 
     // Drops what is not connected with a place, all barriers open: tops of rocks and walls.
     void keep_connected(int with);
@@ -57,8 +61,9 @@ public:
         std::vector<int32_t> next;   // next place towards the start
         float at(int place) const { return place < 0 || place >= static_cast<int>(length.size()) ? kFar : length[place]; }
     };
-    // Ways from all places to the nearest of `starts`. Blocked places cost `through` centimetres; kFar: no way through.
-    Field field(const std::vector<int>& starts, const std::vector<Pass>& pass, float through) const;
+    // Ways between all places and the nearest of `starts`. Blocked places cost `through` centimetres; kFar: no way through.
+    // `towards`: the player walks to the start, otherwise away from it. It matters for `lifts`, the state of each; Unknown: both ways.
+    Field field(const std::vector<int>& starts, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts = {}, bool towards = false) const;
     // The way from a place to the start of the field: the places one after another.
     std::vector<int> way(const Field& field, int from) const;
     float distance(int a, int b) const;

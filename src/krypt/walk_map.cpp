@@ -322,7 +322,7 @@ void WalkMap::keep_connected(int with) {
     std::erase_if(lifts_, [&](Link& l) { l = {now[l.from], now[l.to]}; return l.from == kNone || l.to == kNone; });
 }
 
-WalkMap::Field WalkMap::field(const std::vector<int>& starts, const std::vector<Pass>& pass, float through) const {
+WalkMap::Field WalkMap::field(const std::vector<int>& starts, const std::vector<Pass>& pass, float through, const std::vector<LiftAt>& lifts, bool towards) const {
     Field out;
     out.length.assign(places_.size(), Field::kFar);
     out.next.assign(places_.size(), kNone);
@@ -342,9 +342,12 @@ WalkMap::Field WalkMap::field(const std::vector<int>& starts, const std::vector<
             if (p == Pass::Blocked && through == Field::kFar) return;
             offer(place, n, length + step * (1 + kNearWall[places_[n].room]) + (p == Pass::Blocked ? through : p == Pass::Costly ? 60 : 0));
         });
-        for (const Link& l : lifts_) {
-            if (l.from == place) offer(place, l.to, length + kLiftCost);
-            if (l.to == place) offer(place, l.from, length + kLiftCost);
+        for (size_t i = 0; i < lifts_.size(); ++i) {
+            const Link& l = lifts_[i];
+            const LiftAt at = i < lifts.size() ? lifts[i] : LiftAt::Unknown;
+            const bool down = at != LiftAt::Lower, up = at != LiftAt::Upper;  // rides that can be had now
+            if (l.from == place && (towards ? up : down)) offer(place, l.to, length + kLiftCost);
+            if (l.to == place && (towards ? down : up)) offer(place, l.from, length + kLiftCost);
         }
     }
     return out;

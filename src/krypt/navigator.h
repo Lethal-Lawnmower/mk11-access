@@ -72,6 +72,7 @@ private:
         float way = 0;                                                                // cm on foot; straight line if not Open
         Reach reach = Reach::None;
         std::wstring obstacle;                                                        // Behind: what is in the way first
+        std::wstring note;                                                            // a lift that is at its other end
     };
     struct Listing { std::atomic<bool> done = false; std::vector<Entry> entries; };
     struct Plan { std::atomic<bool> done = false; bool lost = false; WalkMap::Field field; Reach reach = Reach::None; std::vector<WalkMap::Pass> pass; };
@@ -89,6 +90,7 @@ private:
     Pass pass_now(const std::vector<Spot>& bumps) const;
     static std::vector<int> starts_at(const WalkMap& walk, const Entry& target, const WalkMap::Field* among);
     static std::wstring first_obstacle(const KryptMap& map, const WalkMap::Field& field, const Pass& pass, int from, bool towards_start);
+    void watch_lifts(const Live& before);
     void ask_plan(uint32_t now);
     void listing_ready();
     void say_entry(bool with_category);
@@ -105,8 +107,10 @@ private:
     Options options_;
     std::shared_ptr<const KryptMap> map_;
     std::vector<uint8_t> closed_;
-    int barrier_version_ = 0;
+    std::vector<WalkMap::LiftAt> lifts_, levers_;                                     // where each platform is, and where its lever was last read
+    int barrier_version_ = 0;                                                         // also counts changes of the lifts
     Live live_;
+    int layer_ = WalkMap::kNone;                                                      // where the player last walked; a ride is not walking
 
     bool held_ = false, speak_when_ready_ = false;
     uint32_t closed_list_at_ = 0;

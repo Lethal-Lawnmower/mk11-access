@@ -23,7 +23,7 @@ Sounds, each with its own volume in the settings, all from the direction where t
 - The way: a repeated sound about 2.5 metres ahead on the route. Always the same sound: only its place in 3D tells the direction. It comes faster all the way to the goal: every 0.9 seconds from 30 metres on, every 0.2 seconds at the goal.
 - Around the player, within 12 metres, the six nearest: chests, spires, key objects, doors, services, dangers. Pots and bodies are off at first. Walls muffle them.
 
-Speech on the way: start, arrival, "... in the way", "Lift here, push the lever in its middle to go down", "Blocked, looking for another way".
+Speech on the way: start, arrival, "... in the way", "Lift here, push the lever in its middle to go down" (only where the lift's platform is), "Blocked, looking for another way".
 
 ## How it works
 
@@ -62,13 +62,24 @@ A few minutes in the courtyard. From the log:
 - State 2: all spear and hammer chests, the amulet wheels, the Raiden statue and the hanging light. So it fits "something else has to be done first". Not spoken yet.
 - **Fault:** the second goal, a lever 12 metres away, was never reached. It is behind the gate of the vault; the mod took a place 3 metres away, on this side of the wall, for good enough. Now a place counts only if it is about as near as the nearest place of all. Replayed with the doors of the log: "Lever, 12 metres, ahead right, way closed: Gate". Installed, not yet tried.
 
+## Second run (2026-12-19, DirectX 11)
+
+- List, doors, objects and speed are the same as with DirectX 12: 971 objects, 0.13 ms a picture, at most 0.39.
+- Of the objects for the blindfold 42 were hidden and 10 not. Which ones is logged from the next run on.
+- **Fault:** the way to a lever 123 metres away went through the lift in the palace, but that lift was still at the bottom, under the hammer's pedestal. The goal could not be reached. A lift has its only lever on the platform,
+  and no button calls it, so it can only be taken where the platform is. At first three of the four are at the bottom; only the one behind Goro's door is at the top.
+  Now the mod reads where each lift's lever is and plans with that. The list says "the lift is down". A ride is noticed too. Replayed with the doors of this log: the ways below now lead through Goro's door, "way closed: Door". Not yet tried in the game.
+
+- The 400 simulated walks again, now with lifts that stay where they were ridden to: 378 arrived, 20 had no way, 2 got stuck. The simulation drops the player at random places,
+  so the player can be above while both usable lifts are below; the cases looked at were of that kind.
+
 ## Not known until another run in the game
 
 The log has lines starting with "Krypt:" for each of these.
 
 1. Objects in Goro's Lair and the pit.
 2. Whether hidden blindfold objects count as hidden. The list should not give them away. None was named in the first run; the next log counts them ("for the blindfold").
-3. Whether an opened door is noticed, and lifts.
+3. Whether an opened door is noticed. Whether a lift's lever is read at its new place after a ride ("lift at ... is up").
 4. Danger sounds and muffling, by ear.
 5. The player's height and step, which the map assumes.
 6. The meaning of chest kinds 04, 05, 06 (spear, hammer, blindfold), inferred from names.
